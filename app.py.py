@@ -22,7 +22,7 @@ ia_fruits = tree.DecisionTreeClassifier().fit(caracteristiques, etiquettes)
 # --- 2. MÉMOIRE RAPIDE DE L'IA ---
 if "cerveau" not in st.session_state:
     st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Je suis connecté au savoir mondial. Demande-moi n'importe quel mot ou sujet !",
+        "bonjour": "Bonjour ! Je suis connecté au dictionnaire français. Demande-moi n'importe quel mot !",
         "salut": "Salut ! Quel mot veux-tu que je définisse ?",
         "coucou": "Coucou ! Pose-moi une question ou tape un mot du dictionnaire.",
         "ca va": "Je fonctionne à 100 % ! Et toi ?",
@@ -33,7 +33,7 @@ if "cerveau" not in st.session_state:
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# --- 3. FONCTION DE RECHERCHE DICTIONNAIRE & SAVOIR MONDIAL ---
+# --- 3. FONCTION DE RECHERCHE 100% EN FRANÇAIS ---
 def chercher_definition(texte):
     mots_inutiles = (
         "c'est quoi ", "qu'est-ce que ", "qu'est ce que ",
@@ -51,14 +51,15 @@ def chercher_definition(texte):
 
     try:
         with DDGS() as ddgs:
-            # Recherche en français (fr-fr) sur le moteur de connaissances
-            resultats = list(ddgs.text(f"définition {mot_cle}", region="fr-fr", max_results=2))
+            # Force la recherche uniquement sur les dictionnaires français officiels
+            requete = f"définition {mot_cle} site:larousse.fr OR site:fr.wiktionary.org OR site:://lerobert.com"
+            resultats = list(ddgs.text(requete, region="fr-fr", max_results=2))
             if resultats:
                 premier = next(iter(resultats))
                 titre = premier.get("title", mot_cle.capitalize())
                 resume = premier.get("body", "")
                 if resume:
-                    return f"📕 **Résultat pour « {mot_cle} » ({titre}) :**\n\n{resume}"
+                    return f"📕 **Dictionnaire français (« {mot_cle} ») :**\n\n{resume}"
     except Exception as e:
         return f"⚠️ Erreur de connexion : {e}"
 
@@ -68,8 +69,8 @@ def chercher_definition(texte):
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Moteur de recherche dictionnaire actif")
-    question = st.text_input("Écris un mot ou une question (ex: photosynthèse, éphémère, Napoléon) :").lower().strip()
+    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Dictionnaire français activé")
+    question = st.text_input("Écris un mot ou une question (ex: sérendipité, supernova, algorithme) :").lower().strip()
     
     if question:
         if "heure" in question or "date" in question:
@@ -81,7 +82,7 @@ with onglet1:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
-                with st.spinner("Recherche de la définition..."):
+                with st.spinner("Recherche dans le dictionnaire français..."):
                     definition = chercher_definition(question)
                 if definition:
                     st.success(definition)
