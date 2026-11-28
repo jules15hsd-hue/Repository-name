@@ -249,6 +249,7 @@ def nettoyer_definition(texte):
 # ==========================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
+
 def rechercher_definition(mot):
 
     mot = re.sub(r"\s+", " ", mot.strip())
@@ -256,65 +257,7 @@ def rechercher_definition(mot):
     if not mot or len(mot) > 100:
         return None
 
-    # SOURCE 1 : WIKTIONNAIRE FRANCAIS
-
-    try:
-        url = (
-            "https://fr.wiktionary.org/api/rest_v1/page/definition/"
-            + quote(mot, safe="")
-        )
-
-        response = requests.get(
-            url,
-            headers=HEADERS,
-            timeout=15
-        )
-
-        if response.status_code == 200:
-
-            data = response.json()
-            entrees = data.get("fr", [])
-            definitions = []
-            nature = ""
-
-            for entree in entrees:
-
-                nature = entree.get("partOfSpeech", nature)
-
-                # Ne pas accepter les natures anglaises
-                if nature.lower() in (
-                    "noun", "verb", "adjective",
-                    "adverb", "pronoun", "preposition"
-                ):
-                    nature = ""
-
-                for sens in entree.get("definitions", []):
-
-                    definition = nettoyer_definition(
-                        sens.get("definition", "")
-                    )
-
-                    if not definition:
-                        continue
-
-                    if definition.lower() == "platypus":
-                        continue
-
-                    if definition not in definitions:
-                        definitions.append(definition)
-
-            if definitions:
-                return {
-                    "mot": mot,
-                    "definitions": definitions[:15],
-                    "nature": nature,
-                    "source": "Wiktionnaire français"
-                }
-
-    except (requests.RequestException, ValueError, TypeError):
-        pass
-
-    # SOURCE 2 : WIKTAPI
+    # SOURCE 1 : WIKTAPI (DEFINITIONS FRANCAISES)
 
     try:
         url = (
@@ -333,14 +276,8 @@ def rechercher_definition(mot):
 
             data = response.json()
             definitions = []
-            nature = ""
 
             for entree in data.get("entries", []):
-
-                if entree.get("lang_code", "").lower() != "fr":
-                    continue
-
-                nature = entree.get("pos", nature)
 
                 for sens in entree.get("senses", []):
 
@@ -348,27 +285,21 @@ def rechercher_definition(mot):
 
                         definition = nettoyer_definition(definition)
 
-                        if not definition:
-                            continue
-
-                        if definition.lower() == "platypus":
-                            continue
-
-                        if definition not in definitions:
+                        if definition and definition not in definitions:
                             definitions.append(definition)
 
             if definitions:
                 return {
-                    "mot": mot,
+                    "mot": data.get("word", mot),
                     "definitions": definitions[:15],
-                    "nature": nature,
+                    "nature": "Nom",
                     "source": "Wiktionnaire via WiktApi"
                 }
 
     except (requests.RequestException, ValueError, TypeError):
         pass
 
-    # SOURCE 3 : API CLASSIQUE DU WIKTIONNAIRE
+    # SOURCE 2 : API CLASSIQUE DU WIKTIONNAIRE
 
     try:
         response = requests.get(
@@ -397,35 +328,20 @@ def rechercher_definition(mot):
                     continue
 
                 texte = page.get("extract", "")
-
-                match = re.search(
-                    r"(?im)^Français\s*(?:\[modifier\])?\s*$",
-                    texte
-                )
-
-                if not match:
-                    continue
-
-                partie_fr = texte[match.end():]
                 definitions = []
 
-                for ligne in partie_fr.splitlines():
+                for ligne in texte.splitlines():
 
                     ligne = ligne.strip()
 
-                    if re.match(r"^#+\s+", ligne):
-
+                    if ligne.startswith("#"):
                         definition = re.sub(
                             r"^#+\s*", "", ligne
                         ).strip()
 
                         definition = nettoyer_definition(definition)
 
-                        if (
-                            definition
-                            and definition not in definitions
-                            and "platypus" not in definition.lower()
-                        ):
+                        if definition and definition not in definitions:
                             definitions.append(definition)
 
                 if definitions:
