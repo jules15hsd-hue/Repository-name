@@ -35,6 +35,50 @@ if "cerveau" not in st.session_state:
         "merci": "Avec plaisir !",
         "au revoir": "À bientôt !"
     }
+    
+if "cerveau" not in st.session_state:
+    st.session_state.cerveau = {
+        "bonjour": "Bonjour ! Comment vas-tu ?",
+        "salut": "Salut ! Que puis-je faire pour toi ?",
+        "comment vas-tu": "Très bien, merci ! Et toi ?",
+        "qui es-tu": "Je suis une intelligence artificielle créée en Python.",
+        "merci": "Avec plaisir !",
+        "au revoir": "À bientôt !"
+    }
+
+# ==========================================
+# CHARGEMENT DU DICTIONNAIRE LOCAL
+# ==========================================
+
+@st.cache_data
+def charger_dictionnaire():
+
+    try:
+        with open("dictionnaire.json", "r", encoding="utf-8") as fichier:
+            return json.load(fichier)
+
+    except FileNotFoundError:
+        return {}
+
+    except json.JSONDecodeError:
+        st.error("Le fichier dictionnaire.json contient une erreur.")
+        return {}
+
+
+dictionnaire = charger_dictionnaire()
+
+
+def chercher_dictionnaire(mot):
+
+    mot = mot.strip().lower()
+
+    definition = dictionnaire.get(mot)
+
+    if definition:
+        return definition
+
+    return None
+
 
 if "historique" not in st.session_state:
     st.session_state.historique = []
