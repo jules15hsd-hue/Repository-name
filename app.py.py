@@ -249,7 +249,7 @@ def rechercher_definition(mot):
 
     try:
         url = (
-            "https://en.wiktionary.org/api/rest_v1/page/definition/"
+            "https://fr.wiktionary.org/api/rest_v1/page/definition/"
             + quote(mot, safe="")
         )
 
