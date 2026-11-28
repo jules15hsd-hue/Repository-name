@@ -4,7 +4,7 @@ import datetime
 import requests
 from sklearn import tree
 
-st.set_page_config(page_title="Mon IA Encyclopédique", page_icon="🧠")
+st.set_page_config(page_title="Mon IA Dictionnaire", page_icon="🧠")
 st.title("🧠 Mon Assistant IA & Dictionnaire")
 
 # --- 1. PRÉPARATION DE L'IA DES FRUITS ---
@@ -22,20 +22,26 @@ ia_fruits = tree.DecisionTreeClassifier().fit(caracteristiques, etiquettes)
 # --- 2. MÉMOIRE RAPIDE DE L'IA ---
 if "cerveau" not in st.session_state:
     st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Pose-moi n'importe quelle question ou demande-moi la définition d'un mot !",
-        "salut": "Salut ! Je connais maintenant tout le dictionnaire et Wikipédia par cœur !",
-        "coucou": "Coucou ! Quel mot ou sujet veux-tu explorer aujourd'hui ?",
-        "ca va": "Je tourne à plein régime ! Et toi ?",
-        "comment tu t'appelles": "Je suis l'IA encyclopédique créée par Jules.",
-        "qui t'a créé": "C'est Jules qui m'a programmé en Python et connecté au savoir mondial !",
-        "merci": "Avec grand plaisir ! As-tu un autre mot à chercher ?",
+        "bonjour": "Bonjour ! Je connais le dictionnaire français par cœur. Demande-moi n'importe quel mot !",
+        "salut": "Salut ! Quel mot veux-tu que je définisse ?",
+        "coucou": "Coucou ! Pose-moi une question ou tape un mot du dictionnaire.",
+        "ca va": "Je fonctionne à 100 % ! Et toi ?",
+        "comment tu t'appelles": "Je suis l'IA dictionnaire créée par Jules.",
+        "qui t'a créé": "C'est Jules qui m'a programmé en Python et connecté au dictionnaire !",
+        "merci": "Avec plaisir ! As-tu un autre mot à chercher ?",
         "au revoir": "À bientôt !",
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# --- FONCTION DE RECHERCHE DICTIONNAIRE & ENCYCLOPÉDIE ---
-def chercher_savoir(texte):
-    mots_inutiles = ("c'est quoi ", "qu'est-ce que ", "qu'est ce que ", "definition de ", "définition de ", "def de ", "qui est ", "le ", "la ", "les ", "un ", "une ", "des ", "l'", "d'", "?")
+# --- 3. FONCTION DICTIONNAIRE FRANÇAIS + ENCYCLOPÉDIE ---
+def chercher_dans_dictionnaire(texte):
+    mots_inutiles = (
+        "c'est quoi ", "qu'est-ce que ", "qu'est ce que ",
+        "definition de ", "définition de ", "def de ",
+        "definition ", "définition ", "qui est ",
+        "que veut dire ", "signification de ",
+        "le ", "la ", "les ", "un ", "une ", "des ", "l'", "d'", "?"
+    )
     mot_cle = texte
     for mot in mots_inutiles:
         mot_cle = mot_cle.replace(mot, "")
@@ -44,56 +50,54 @@ def chercher_savoir(texte):
     if not mot_cle:
         return None
 
-    headers = {"User-Agent": "MonIAPythonJules/1.0 (contact@exemple.fr)"}
+    headers = {"User-Agent": "MonIADictionnaireJules/3.0 (https://streamlit.io)"}
     
+    # A. Recherche sur Wikipédia FR (API directe très fiable)
     try:
-        # 1. Trouver le titre exact de l'article sur Wikipédia FR
-        url_recherche = "https://wikipedia.org"
-        params_recherche = {
-            "action": "opensearch",
-            "search": mot_cle,
-            "limit": 1,
-            "namespace": 0,
+        url_wiki = "https://wikipedia.org"
+        params_wiki = {
+            "action": "query",
+            "list": "search",
+            "srsearch": mot_cle,
+            "srlimit": 1,
             "format": "json"
         }
-        r_search = requests.get(url_recherche, params=params_recherche, headers=headers, timeout=5).json()
+        r_search = requests.get(url_wiki, params=params_wiki, headers=headers, timeout=5).json()
+        resultats = r_search.get("query", {}).get("search", ())
         
-        # Récupérer le premier résultat trouvé
-        titres = r_search[1]
-        if not titres:
-            return None
+        if resultats:
+            premier_resultat = next(iter(resultats))
+            titre_exact = premier_resultat.get("title")
             
-        titre_exact = next(iter(titres))
-        
-        # 2. Récupérer le résumé officiel de cet article
-        url_resume = f"https://wikipedia.org{titre_exact}"
-        r_resume = requests.get(url_resume, headers=headers, timeout=5).json()
-        
-        if "extract" in r_resume and r_resume["extract"]:
-            return f"📖 **{titre_exact} :**\n\n{r_resume['extract']}"
-        return None
-    except Exception:
-        return None
+            url_resume = f"https://wikipedia.org{titre_exact}"
+            r_resume = requests.get(url_resume, headers=headers, timeout=5).json()
+            extrait = r_resume.get("extract")
+            if extrait:
+                return f"📖 **Dictionnaire & Encyclopédie ({titre_exact}) :**\n\n{extrait}"
+    except Exception as e:
+        return f"⚠️ Erreur technique : {e}"
 
-# --- 3. ONGLETS DU SITE WEB ---
+    return None
+
+# --- 4. ONGLETS DU SITE WEB ---
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption("💡 Tape un mot (ex: *Photosynthèse*, *Napoléon*, *Trou noir*) ou pose une question !")
-    question = st.text_input("Que veux-tu savoir ? :").lower().strip()
+    st.caption(f"🧠 Connaissances en cache : {len(st.session_state.cerveau)} | Accès au dictionnaire mondial activé")
+    question = st.text_input("Écris un mot ou une question (ex: photosynthèse, éphémère, Napoléon) :").lower().strip()
     
     if question:
         if "heure" in question or "date" in question:
             maintenant = datetime.datetime.now()
             st.success(f"Nous sommes le {maintenant.strftime('%d/%m/%Y')} et il est {maintenant.strftime('%H:%M')}.")
         else:
-            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.75)
+            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.8)
             if correspondances:
                 meilleure = next(iter(correspondances))
-                st.info(f"**IA :** {st.session_state.cerveau[meilleure]}")
+                st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
-                with st.spinner("Recherche dans ma mémoire..."):
-                    definition = chercher_savoir(question)
+                with st.spinner("Recherche dans le dictionnaire..."):
+                    definition = chercher_dans_dictionnaire(question)
                 
                 if definition:
                     st.success(definition)
@@ -125,4 +129,3 @@ with onglet3:
             st.success(f"Résultat : **{eval(operation)}**")
         except Exception:
             st.error("Je n'ai pas compris ce calcul.")
-
