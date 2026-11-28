@@ -1,10 +1,14 @@
 import streamlit as st
 import difflib
 import datetime
+import wikipedia
 from sklearn import tree
 
-st.set_page_config(page_title="Mon IA Python", page_icon="🤖")
-st.title("🤖 Mon Assistant IA 3.0 en ligne")
+# Configurer Wikipedia en français
+wikipedia.set_lang("fr")
+
+st.set_page_config(page_title="Mon IA Encyclopédique", page_icon="🧠")
+st.title("🧠 Mon Assistant IA & Dictionnaire")
 
 # --- 1. PRÉPARATION DE L'IA DES FRUITS ---
 caracteristiques = (
@@ -18,55 +22,74 @@ caracteristiques = (
 etiquettes = (0, 0, 1, 1, 0, 1)
 ia_fruits = tree.DecisionTreeClassifier().fit(caracteristiques, etiquettes)
 
-# --- 2. MÉMOIRE DU CHATBOT (22 SUJETS) ---
+# --- 2. MÉMOIRE RAPIDE DE L'IA ---
 if "cerveau" not in st.session_state:
     st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Je suis ton IA 3.0 en ligne. Pose-moi une question ou utilise les onglets ci-dessus !",
-        "salut": "Salut ! Prêt à discuter ou à apprendre de nouvelles choses ?",
-        "coucou": "Coucou ! Comment vas-tu aujourd'hui ?",
-        "ca va": "Je fonctionne à 100 % de mes capacités ! Et toi ?",
-        "comment tu t'appelles": "Je suis ton assistant IA personnel créé par Jules.",
-        "qui t'a créé": "C'est Jules qui m'a programmé en Python et mis en ligne !",
-        "quel age as tu": "Je viens tout juste d'être codé, mais ma mémoire grandit chaque jour !",
-        "merci": "Avec grand plaisir ! As-tu une autre question ?",
+        "bonjour": "Bonjour ! Pose-moi n'importe quelle question ou demande-moi la définition d'un mot !",
+        "salut": "Salut ! Je connais maintenant tout le dictionnaire et Wikipédia par cœur !",
+        "coucou": "Coucou ! Quel mot ou sujet veux-tu explorer aujourd'hui ?",
+        "ca va": "Je tourne à plein régime avec des millions de définitions en tête ! Et toi ?",
+        "comment tu t'appelles": "Je suis l'IA encyclopédique créée par Jules.",
+        "qui t'a créé": "C'est Jules qui m'a programmé en Python et connecté au savoir mondial !",
+        "merci": "Avec grand plaisir ! As-tu un autre mot à chercher ?",
         "au revoir": "À bientôt !",
-        "quelle est la capitale de la france": "La capitale de la France est Paris.",
-        "quelle est la vitesse de la lumiere": "La lumière voyage à environ 300 000 kilomètres par seconde dans le vide.",
-        "combien y a t il de planetes dans le systeme solaire": "Il y a 8 planètes : Mercure, Vénus, la Terre, Mars, Jupiter, Saturne, Uranus et Neptune.",
-        "pourquoi le ciel est bleu": "C'est dû à la diffusion de la lumière du soleil par l'atmosphère terrestre.",
-        "qui a invente l'ampoule": "Thomas Edison a popularisé l'ampoule électrique en 1879.",
-        "quelle est la plus haute montagne du monde": "C'est l'Everest, qui culmine à 8 849 mètres d'altitude.",
-        "c'est quoi python": "Python est un langage de programmation puissant et numéro 1 pour créer des IA !",
-        "c'est quoi une intelligence artificielle": "C'est un programme informatique capable d'apprendre, de raisonner ou de résoudre des problèmes.",
-        "c'est quoi le machine learning": "C'est l'apprentissage automatique : l'IA apprend à partir d'exemples.",
-        "c'est quoi un algorithme": "C'est une suite d'instructions précises étape par étape pour résoudre un problème.",
-        "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est un peu binaire comme blague, non ?",
-        "une autre blague": "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau !",
-        "donne moi un conseil": "Apprends un peu de code chaque jour, c'est comme ça qu'on crée de grands projets !"
+        "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
+# Fonction pour chercher un mot dans le dictionnaire / Wikipédia
+def chercher_definition(texte):
+    # Enlever les formules de politesse pour isoler le mot-clé
+    mots_inutiles = ("c'est quoi ", "qu'est-ce que ", "qu'est ce que ", "definition de ", "définition de ", "def de ", "qui est ", "le ", "la ", "les ", "un ", "une ", "des ", "l'", "d'", "?")
+    mot_cle = texte
+    for mot in mots_inutiles:
+        mot_cle = mot_cle.replace(mot, "")
+    mot_cle = mot_cle.strip()
+    
+    if not mot_cle:
+        return None
+        
+    try:
+        # Récupère les 3 premières phrases de la définition officielle
+        resume = wikipedia.summary(mot_cle, sentences=3, auto_suggest=True)
+        return f"📖 **Définition ({mot_cle.capitalize()}) :**\n\n{resume}"
+    except wikipedia.exceptions.DisambiguationError as e:
+        options = ", ".join(e.options[:5])
+        return f"🤔 Ce mot a plusieurs sens. Précise ta recherche parmi : *{options}*."
+    except Exception:
+        return None
+
 # --- 3. ONGLETS DU SITE WEB ---
-onglet1, onglet2, onglet3 = st.tabs(("💬 Discuter avec l'IA", "🍎 Analyser un fruit", "🧮 Calculatrice"))
+onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption(f"🧠 Connaissances en mémoire : {len(st.session_state.cerveau)} sujets")
-    question = st.text_input("Pose ta question à l'IA (ex: bonjour, quelle heure est-il, raconte une blague...) :").lower().strip()
+    st.caption("💡 Astuce : Tape simplement un mot (ex: *Photosynthèse*, *Napoléon*, *Trou noir*) ou une question !")
+    question = st.text_input("Que veux-tu savoir ? :").lower().strip()
     
     if question:
         if "heure" in question or "date" in question:
             maintenant = datetime.datetime.now()
             st.success(f"Nous sommes le {maintenant.strftime('%d/%m/%Y')} et il est {maintenant.strftime('%H:%M')}.")
         else:
-            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.55)
+            # 1. Vérifier d'abord dans sa mémoire rapide
+            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.7)
             if correspondances:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau[meilleure]}")
             else:
-                st.warning("Je ne connais pas encore cette question. Apprends-moi !")
-                nouvelle_rep = st.text_input("Quelle réponse dois-je retenir pour cette question ?")
-                if st.button("Enregistrer la réponse") and nouvelle_rep:
-                    st.session_state.cerveau[question] = nouvelle_rep
-                    st.success("C'est appris ! Efface ta question et repose-la pour tester.")
+                # 2. Sinon, chercher automatiquement dans le dictionnaire / Wikipédia
+                with st.spinner("Recherche dans ma mémoire encyclopédique..."):
+                    definition = chercher_definition(question)
+                
+                if definition:
+                    st.success(definition)
+                    # L'IA mémorise automatiquement ce qu'elle vient de trouver !
+                    st.session_state.cerveau[question] = definition
+                else:
+                    st.warning("Je n'ai pas trouvé ce mot. Apprends-moi sa définition !")
+                    nouvelle_rep = st.text_input("Quelle définition dois-je retenir ?")
+                    if st.button("Enregistrer") and nouvelle_rep:
+                        st.session_state.cerveau[question] = nouvelle_rep
+                        st.success("C'est enregistré dans ma mémoire !")
 
 with onglet2:
     st.write("L'IA devine si c'est une **Pomme** ou une **Orange** :")
@@ -88,6 +111,3 @@ with onglet3:
             st.success(f"Résultat : **{eval(operation)}**")
         except Exception:
             st.error("Je n'ai pas compris ce calcul.")
-
-
-
