@@ -1,11 +1,8 @@
 import streamlit as st
 import difflib
 import datetime
-import wikipedia
+import requests
 from sklearn import tree
-
-# Configurer Wikipedia en français
-wikipedia.set_lang("fr")
 
 st.set_page_config(page_title="Mon IA Encyclopédique", page_icon="🧠")
 st.title("🧠 Mon Assistant IA & Dictionnaire")
@@ -28,7 +25,7 @@ if "cerveau" not in st.session_state:
         "bonjour": "Bonjour ! Pose-moi n'importe quelle question ou demande-moi la définition d'un mot !",
         "salut": "Salut ! Je connais maintenant tout le dictionnaire et Wikipédia par cœur !",
         "coucou": "Coucou ! Quel mot ou sujet veux-tu explorer aujourd'hui ?",
-        "ca va": "Je tourne à plein régime avec des millions de définitions en tête ! Et toi ?",
+        "ca va": "Je tourne à plein régime ! Et toi ?",
         "comment tu t'appelles": "Je suis l'IA encyclopédique créée par Jules.",
         "qui t'a créé": "C'est Jules qui m'a programmé en Python et connecté au savoir mondial !",
         "merci": "Avec grand plaisir ! As-tu un autre mot à chercher ?",
@@ -36,9 +33,8 @@ if "cerveau" not in st.session_state:
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# Fonction pour chercher un mot dans le dictionnaire / Wikipédia
-def chercher_definition(texte):
-    # Enlever les formules de politesse pour isoler le mot-clé
+# --- FONCTION DE RECHERCHE DICTIONNAIRE & ENCYCLOPÉDIE ---
+def chercher_savoir(texte):
     mots_inutiles = ("c'est quoi ", "qu'est-ce que ", "qu'est ce que ", "definition de ", "définition de ", "def de ", "qui est ", "le ", "la ", "les ", "un ", "une ", "des ", "l'", "d'", "?")
     mot_cle = texte
     for mot in mots_inutiles:
@@ -47,14 +43,35 @@ def chercher_definition(texte):
     
     if not mot_cle:
         return None
-        
+
+    headers = {"User-Agent": "MonIAPythonJules/1.0 (contact@exemple.fr)"}
+    
     try:
-        # Récupère les 3 premières phrases de la définition officielle
-        resume = wikipedia.summary(mot_cle, sentences=3, auto_suggest=True)
-        return f"📖 **Définition ({mot_cle.capitalize()}) :**\n\n{resume}"
-    except wikipedia.exceptions.DisambiguationError as e:
-        options = ", ".join(e.options[:5])
-        return f"🤔 Ce mot a plusieurs sens. Précise ta recherche parmi : *{options}*."
+        # 1. Trouver le titre exact de l'article sur Wikipédia FR
+        url_recherche = "https://wikipedia.org"
+        params_recherche = {
+            "action": "opensearch",
+            "search": mot_cle,
+            "limit": 1,
+            "namespace": 0,
+            "format": "json"
+        }
+        r_search = requests.get(url_recherche, params=params_recherche, headers=headers, timeout=5).json()
+        
+        # Récupérer le premier résultat trouvé
+        titres = r_search[1]
+        if not titres:
+            return None
+            
+        titre_exact = next(iter(titres))
+        
+        # 2. Récupérer le résumé officiel de cet article
+        url_resume = f"https://wikipedia.org{titre_exact}"
+        r_resume = requests.get(url_resume, headers=headers, timeout=5).json()
+        
+        if "extract" in r_resume and r_resume["extract"]:
+            return f"📖 **{titre_exact} :**\n\n{r_resume['extract']}"
+        return None
     except Exception:
         return None
 
@@ -62,7 +79,7 @@ def chercher_definition(texte):
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption("💡 Astuce : Tape simplement un mot (ex: *Photosynthèse*, *Napoléon*, *Trou noir*) ou une question !")
+    st.caption("💡 Tape un mot (ex: *Photosynthèse*, *Napoléon*, *Trou noir*) ou pose une question !")
     question = st.text_input("Que veux-tu savoir ? :").lower().strip()
     
     if question:
@@ -70,19 +87,16 @@ with onglet1:
             maintenant = datetime.datetime.now()
             st.success(f"Nous sommes le {maintenant.strftime('%d/%m/%Y')} et il est {maintenant.strftime('%H:%M')}.")
         else:
-            # 1. Vérifier d'abord dans sa mémoire rapide
-            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.7)
+            correspondances = difflib.get_close_matches(question, st.session_state.cerveau.keys(), n=1, cutoff=0.75)
             if correspondances:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau[meilleure]}")
             else:
-                # 2. Sinon, chercher automatiquement dans le dictionnaire / Wikipédia
-                with st.spinner("Recherche dans ma mémoire encyclopédique..."):
-                    definition = chercher_definition(question)
+                with st.spinner("Recherche dans ma mémoire..."):
+                    definition = chercher_savoir(question)
                 
                 if definition:
                     st.success(definition)
-                    # L'IA mémorise automatiquement ce qu'elle vient de trouver !
                     st.session_state.cerveau[question] = definition
                 else:
                     st.warning("Je n'ai pas trouvé ce mot. Apprends-moi sa définition !")
@@ -111,3 +125,4 @@ with onglet3:
             st.success(f"Résultat : **{eval(operation)}**")
         except Exception:
             st.error("Je n'ai pas compris ce calcul.")
+
