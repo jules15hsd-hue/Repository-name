@@ -3,3 +3,6 @@ streamlit
 scikit-learn
 requests
 beautifulsoup4
+streamlit
+scikit-learn
+requests
