@@ -402,7 +402,35 @@ with tab1:
                             " ?!.,;:"
                         )
 
-                        resultat = rechercher_definition(mot)
+                       definition_locale = chercher_dictionnaire(mot)
+
+if definition_locale:
+    reponse = (
+        f"📖 **{mot.capitalize()}**\n\n"
+        f"{definition_locale}\n\n"
+        "📚 Source : dictionnaire intégré."
+    )
+else:
+    resultat = rechercher_definition(mot)
+
+    if resultat:
+        reponse = (
+            f"📖 **{resultat['mot'].capitalize()}**\n\n"
+        )
+
+        if resultat["nature"]:
+            reponse += f"*Nature : {resultat['nature']}*\n\n"
+
+        for i, definition in enumerate(resultat["definitions"], 1):
+            reponse += f"**{i}.** {definition}\n\n"
+
+        reponse += f"📚 Source : {resultat['source']}"
+
+    else:
+        reponse = (
+            f"Je n'ai pas trouvé de définition française fiable "
+            f"pour « {mot} »."
+        )
 
                         if resultat:
 
