@@ -250,14 +250,13 @@ def nettoyer_definition(texte):
 
 @st.cache_data(ttl=3600, show_spinner=False)
 
+
 def rechercher_definition(mot):
 
     mot = re.sub(r"\s+", " ", mot.strip())
 
     if not mot or len(mot) > 100:
         return None
-
-    # SOURCE 1 : WIKTAPI (DEFINITIONS FRANCAISES)
 
     try:
         url = (
@@ -272,90 +271,77 @@ def rechercher_definition(mot):
             timeout=15
         )
 
-        if response.status_code == 200:
+        if response.status_code != 200:
+            return None
 
-            data = response.json()
-            definitions = []
+        data = response.json()
 
-            for entree in data.get("entries", []):
+        definitions = []
+        exemples = []
+        traductions = []
+        nature = ""
+        prononciation = ""
+        formes = []
 
-                for sens in entree.get("senses", []):
+        for entree in data.get("entries", []):
 
-                    for definition in sens.get("glosses", []):
+            nature = entree.get("pos", nature)
 
-                        definition = nettoyer_definition(definition)
+            for son in entree.get("sounds", []):
 
-                        if definition and definition not in definitions:
-                            definitions.append(definition)
+                if son.get("ipa") and not prononciation:
+                    prononciation = son["ipa"]
 
-            if definitions:
-                return {
-                    "mot": data.get("word", mot),
-                    "definitions": definitions[:15],
-                    "nature": "Nom",
-                    "source": "Wiktionnaire via WiktApi"
-                }
+            for sens in entree.get("senses", []):
 
-    except (requests.RequestException, ValueError, TypeError):
-        pass
+                for definition in sens.get("glosses", []):
 
-    # SOURCE 2 : API CLASSIQUE DU WIKTIONNAIRE
+                    definition = nettoyer_definition(definition)
 
-    try:
-        response = requests.get(
-            "https://fr.wiktionary.org/w/api.php",
-            params={
-                "action": "query",
-                "format": "json",
-                "prop": "extracts",
-                "explaintext": 1,
-                "redirects": 1,
-                "titles": mot
-            },
-            headers=HEADERS,
-            timeout=15
-        )
+                    if definition and definition not in definitions:
+                        definitions.append(definition)
 
-        if response.status_code == 200:
+                for exemple in sens.get("examples", []):
 
-            pages = response.json().get(
-                "query", {}
-            ).get("pages", {})
+                    phrase = exemple.get("text", "")
 
-            for page in pages.values():
+                    if phrase and phrase not in exemples:
+                        exemples.append(phrase)
 
-                if "missing" in page:
-                    continue
+            for traduction in entree.get("translations", []):
 
-                texte = page.get("extract", "")
-                definitions = []
+                langue = traduction.get("lang", "")
+                mot_traduit = traduction.get("word", "")
 
-                for ligne in texte.splitlines():
+                if langue and mot_traduit:
+                    traductions.append(
+                        langue + " : " + mot_traduit
+                    )
 
-                    ligne = ligne.strip()
+            for forme in entree.get("forms", []):
 
-                    if ligne.startswith("#"):
-                        definition = re.sub(
-                            r"^#+\s*", "", ligne
-                        ).strip()
+                nom_forme = forme.get("form", "")
 
-                        definition = nettoyer_definition(definition)
+                if nom_forme and nom_forme not in formes:
+                    formes.append(nom_forme)
 
-                        if definition and definition not in definitions:
-                            definitions.append(definition)
+        if not definitions:
+            return None
 
-                if definitions:
-                    return {
-                        "mot": page.get("title", mot),
-                        "definitions": definitions[:15],
-                        "nature": "",
-                        "source": "Wiktionnaire français"
-                    }
+        return {
+            "mot": data.get("word", mot),
+            "definitions": definitions[:15],
+            "nature": nature,
+            "prononciation": prononciation,
+            "exemples": exemples[:5],
+            "formes": formes[:10],
+            "traductions": traductions[:15],
+            "source": "Wiktionnaire via WiktApi"
+        }
 
     except (requests.RequestException, ValueError, TypeError):
-        pass
+        return None
 
-    return None
 
 
 # ==========================================
