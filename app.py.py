@@ -9,6 +9,7 @@ import operator
 import re
 import base64
 from urllib.parse import quote
+from html import unescape
 from sklearn.tree import DecisionTreeClassifier
 
 # ==========================================
@@ -24,10 +25,7 @@ st.set_page_config(
 st.title("🧠 Mon Intelligence Artificielle")
 st.caption("Une IA avec mémoire, dictionnaire, machine learning et calculatrice.")
 
-HEADERS = {
-    "User-Agent": "MonIA-Dictionnaire/2.0"
-}
-
+HEADERS = {"User-Agent": "MonIA-Dictionnaire/3.0"}
 FICHIER_LOCAL = "dictionnaire.json"
 FICHIER_GITHUB = "dictionnaire.json"
 
@@ -49,7 +47,7 @@ if "historique" not in st.session_state:
     st.session_state.historique = []
 
 # ==========================================
-# CONNEXION A GITHUB POUR SAUVEGARDER
+# CONNEXION GITHUB
 # ==========================================
 
 def configuration_github():
@@ -95,7 +93,6 @@ def charger_dictionnaire():
 
     url = url_github()
 
-    # Essayer de charger depuis GitHub
     if url:
         try:
             config = configuration_github()
@@ -109,6 +106,7 @@ def charger_dictionnaire():
 
             if response.status_code == 200:
                 contenu = response.json()
+
                 donnees = base64.b64decode(
                     contenu["content"]
                 ).decode("utf-8")
@@ -118,15 +116,9 @@ def charger_dictionnaire():
             if response.status_code == 404:
                 return {}
 
-            st.warning(
-                "Impossible de charger le dictionnaire GitHub. "
-                "Utilisation du fichier local."
-            )
-
         except Exception:
             st.warning("Erreur lors du chargement depuis GitHub.")
 
-    # Solution de secours : fichier local
     try:
         with open(FICHIER_LOCAL, "r", encoding="utf-8") as fichier:
             return json.load(fichier)
@@ -149,7 +141,6 @@ def sauvegarder_dictionnaire():
         indent=4
     )
 
-    # Toujours essayer la sauvegarde locale
     try:
         with open(FICHIER_LOCAL, "w", encoding="utf-8") as fichier:
             fichier.write(contenu)
@@ -158,14 +149,12 @@ def sauvegarder_dictionnaire():
 
     url = url_github()
 
-    # Sans configuration GitHub, seule la sauvegarde locale est possible
     if not url:
         return False
 
     try:
         config = configuration_github()
 
-        # Récupérer le SHA du fichier existant
         response = requests.get(
             url,
             headers=entetes_github(),
@@ -181,7 +170,7 @@ def sauvegarder_dictionnaire():
             return False
 
         donnees = {
-            "message": "Mise à jour automatique du dictionnaire de mon IA",
+            "message": "Mise à jour du dictionnaire de mon IA",
             "content": base64.b64encode(
                 contenu.encode("utf-8")
             ).decode("utf-8"),
@@ -202,6 +191,18 @@ def sauvegarder_dictionnaire():
 
     except Exception:
         return False
+
+
+# ==========================================
+# NETTOYAGE DES ANCIENNES DEFINITIONS
+# ==========================================
+
+# Supprimer l'ancienne traduction anglaise incorrecte
+ancienne_definition = dictionnaire.get("ornithorynque", "")
+
+if "platypus" in str(ancienne_definition).lower():
+    del dictionnaire["ornithorynque"]
+    sauvegarder_dictionnaire()
 
 
 # ==========================================
@@ -231,21 +232,31 @@ def chercher_dictionnaire(mot):
 
 
 # ==========================================
+# NETTOYAGE DES DEFINITIONS
+# ==========================================
+
+def nettoyer_definition(texte):
+
+    texte = re.sub(r"<[^>]+>", " ", str(texte))
+    texte = unescape(texte)
+    texte = re.sub(r"\s+", " ", texte).strip()
+
+    return texte
+
+
+# ==========================================
 # RECHERCHE SUR INTERNET
 # ==========================================
 
-
 @st.cache_data(ttl=3600, show_spinner=False)
 def rechercher_definition(mot):
-
-    from html import unescape
 
     mot = re.sub(r"\s+", " ", mot.strip())
 
     if not mot or len(mot) > 100:
         return None
 
-    # SOURCE 1 : WIKTIONARY REST API
+    # SOURCE 1 : WIKTIONNAIRE FRANCAIS
 
     try:
         url = (
@@ -270,28 +281,34 @@ def rechercher_definition(mot):
 
                 nature = entree.get("partOfSpeech", nature)
 
+                # Ne pas accepter les natures anglaises
+                if nature.lower() in (
+                    "noun", "verb", "adjective",
+                    "adverb", "pronoun", "preposition"
+                ):
+                    nature = ""
+
                 for sens in entree.get("definitions", []):
 
-                    definition = sens.get("definition", "")
-
-                    definition = re.sub(
-                        r"<[^>]+>", " ", definition
+                    definition = nettoyer_definition(
+                        sens.get("definition", "")
                     )
 
-                    definition = unescape(definition)
-                    definition = re.sub(
-                        r"\s+", " ", definition
-                    ).strip()
+                    if not definition:
+                        continue
 
-                    if definition and definition not in definitions:
+                    if definition.lower() == "platypus":
+                        continue
+
+                    if definition not in definitions:
                         definitions.append(definition)
 
             if definitions:
                 return {
                     "mot": mot,
-                    "definitions": definitions[:8],
+                    "definitions": definitions[:15],
                     "nature": nature,
-                    "source": "Wiktionnaire"
+                    "source": "Wiktionnaire français"
                 }
 
     except (requests.RequestException, ValueError, TypeError):
@@ -329,16 +346,21 @@ def rechercher_definition(mot):
 
                     for definition in sens.get("glosses", []):
 
-                        if isinstance(definition, str):
-                            definition = definition.strip()
+                        definition = nettoyer_definition(definition)
 
-                            if definition and definition not in definitions:
-                                definitions.append(definition)
+                        if not definition:
+                            continue
+
+                        if definition.lower() == "platypus":
+                            continue
+
+                        if definition not in definitions:
+                            definitions.append(definition)
 
             if definitions:
                 return {
                     "mot": mot,
-                    "definitions": definitions[:8],
+                    "definitions": definitions[:15],
                     "nature": nature,
                     "source": "Wiktionnaire via WiktApi"
                 }
@@ -397,21 +419,28 @@ def rechercher_definition(mot):
                             r"^#+\s*", "", ligne
                         ).strip()
 
-                        if definition and definition not in definitions:
+                        definition = nettoyer_definition(definition)
+
+                        if (
+                            definition
+                            and definition not in definitions
+                            and "platypus" not in definition.lower()
+                        ):
                             definitions.append(definition)
 
                 if definitions:
                     return {
                         "mot": page.get("title", mot),
-                        "definitions": definitions[:8],
+                        "definitions": definitions[:15],
                         "nature": "",
-                        "source": "Wiktionnaire"
+                        "source": "Wiktionnaire français"
                     }
 
     except (requests.RequestException, ValueError, TypeError):
         pass
 
     return None
+
 
 # ==========================================
 # APPRENTISSAGE AUTOMATIQUE
@@ -420,7 +449,6 @@ def rechercher_definition(mot):
 def apprendre_definition(resultat):
 
     mot = resultat["mot"].strip().lower()
-
     definitions = resultat.get("definitions", [])
 
     if not mot or not definitions:
