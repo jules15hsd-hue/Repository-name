@@ -1,29 +1,20 @@
 import streamlit as st
 import difflib
 import datetime
-import requests
 from sklearn import tree
+from wiktionaryparser import WiktionaryParser
 
 st.set_page_config(page_title="Mon IA Dictionnaire", page_icon="🧠")
 st.title("🧠 Mon Assistant IA & Dictionnaire")
 
-# --- 1. CHARGEMENT DU DICTIONNAIRE COMPLET EN MÉMOIRE (100% AUTONOME) ---
-@st.cache_data
-def charger_dictionnaire_complet():
-    # Télécharge une base de données ouverte de définitions françaises hébergée sur GitHub (jamais bloquée)
-    url = "https://githubusercontent.com"
-    # Base francophone directe (Dictionnaire français JSON)
-    url_fr = "https://githubusercontent.com"
-    try:
-        r = requests.get(url_fr, timeout=15)
-        if r.status_code == 200:
-            return r.json()
-    except Exception:
-        pass
-    return {}
+# --- 1. INITIALISATION DU DICTIONNAIRE OFFICIEL (FRANÇAIS) ---
+@st.cache_resource
+def charger_parseur():
+    parser = WiktionaryParser()
+    parser.set_default_language("french")
+    return parser
 
-with st.spinner("Chargement du dictionnaire français dans le cerveau de l'IA..."):
-    dico_complet = charger_dictionnaire_complet()
+parser = charger_parseur()
 
 # --- 2. PRÉPARATION DE L'IA DES FRUITS ---
 caracteristiques = (
@@ -67,29 +58,19 @@ def chercher_dans_dictionnaire(texte):
     if not mot_cle:
         return None
 
-    # Recherche directe dans le dictionnaire chargé en mémoire
-    if dico_complet and mot_cle in dico_complet:
-        donnees = dico_complet.get(mot_cle)
-        if isinstance(donnees, dict):
-            # Extraire la définition selon la structure du dictionnaire
-            defs = donnees.get("definitions") or donnees.get("definition") or str(donnees)
-            if isinstance(defs, (list, tuple)):
-                texte_def = "\n- ".join(str(d) for d in defs)
-                return f"📕 **Dictionnaire ({mot_cle}) :**\n\n- {texte_def}"
-            return f"📕 **Dictionnaire ({mot_cle}) :**\n\n{defs}"
-        elif isinstance(donnees, (list, tuple)):
-            texte_def = "\n- ".join(str(d) for d in donnees)
-            return f"📕 **Dictionnaire ({mot_cle}) :**\n\n- {texte_def}"
-        else:
-            return f"📕 **Dictionnaire ({mot_cle}) :**\n\n{donnees}"
-
-    # Recherche approchée si le mot a une petite faute d'orthographe
-    if dico_complet:
-        proches = difflib.get_close_matches(mot_cle, dico_complet.keys(), n=1, cutoff=0.85)
-        if proches:
-            mot_trouve = next(iter(proches))
-            donnees = dico_complet.get(mot_trouve)
-            return f"📕 **Dictionnaire (vous vouliez dire *{mot_trouve}*) :**\n\n{donnees}"
+    try:
+        resultat = parser.fetch(mot_cle, "french")
+        if resultat:
+            premier_bloc = next(iter(resultat))
+            definitions = premier_bloc.get("definitions", ())
+            if definitions:
+                prem_def = next(iter(definitions))
+                liste_textes = prem_def.get("text", ())
+                if liste_textes:
+                    texte_final = "\n- ".join(liste_textes)
+                    return f"📕 **Dictionnaire ({mot_cle}) :**\n\n- {texte_final}"
+    except Exception:
+        pass
 
     return None
 
@@ -97,9 +78,8 @@ def chercher_dans_dictionnaire(texte):
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    nb_mots = len(dico_complet) if dico_complet else 0
-    st.caption(f"🧠 Dictionnaire chargé : **{nb_mots} mots** en mémoire + {len(st.session_state.cerveau)} phrases apprises")
-    question = st.text_input("Écris un mot du dictionnaire (ex: photosynthèse, éphémère, algorithme) :").lower().strip()
+    st.caption(f"🧠 Dictionnaire français connecté | {len(st.session_state.cerveau)} phrases en mémoire rapide")
+    question = st.text_input("Écris un mot du dictionnaire (ex: photosynthèse, éphémère, manger) :").lower().strip()
     
     if question:
         if "heure" in question or "date" in question:
@@ -111,7 +91,8 @@ with onglet1:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
-                definition = chercher_dans_dictionnaire(question)
+                with st.spinner("Recherche de la définition..."):
+                    definition = chercher_dans_dictionnaire(question)
                 if definition:
                     st.success(definition)
                     st.session_state.cerveau[question] = definition
