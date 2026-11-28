@@ -234,15 +234,70 @@ def chercher_dictionnaire(mot):
 # RECHERCHE SUR INTERNET
 # ==========================================
 
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def rechercher_definition(mot):
+
+    from html import unescape
 
     mot = re.sub(r"\s+", " ", mot.strip())
 
     if not mot or len(mot) > 100:
         return None
 
-    # SOURCE 1 : WIKTAPI
+    # SOURCE 1 : WIKTIONARY REST API
+
+    try:
+        url = (
+            "https://en.wiktionary.org/api/rest_v1/page/definition/"
+            + quote(mot, safe="")
+        )
+
+        response = requests.get(
+            url,
+            headers=HEADERS,
+            timeout=15
+        )
+
+        if response.status_code == 200:
+
+            data = response.json()
+            entrees = data.get("fr", [])
+            definitions = []
+            nature = ""
+
+            for entree in entrees:
+
+                nature = entree.get("partOfSpeech", nature)
+
+                for sens in entree.get("definitions", []):
+
+                    definition = sens.get("definition", "")
+
+                    definition = re.sub(
+                        r"<[^>]+>", " ", definition
+                    )
+
+                    definition = unescape(definition)
+                    definition = re.sub(
+                        r"\s+", " ", definition
+                    ).strip()
+
+                    if definition and definition not in definitions:
+                        definitions.append(definition)
+
+            if definitions:
+                return {
+                    "mot": mot,
+                    "definitions": definitions[:8],
+                    "nature": nature,
+                    "source": "Wiktionnaire"
+                }
+
+    except (requests.RequestException, ValueError, TypeError):
+        pass
+
+    # SOURCE 2 : WIKTAPI
 
     try:
         url = (
@@ -254,7 +309,7 @@ def rechercher_definition(mot):
             url,
             params={"lang": "fr"},
             headers=HEADERS,
-            timeout=12
+            timeout=15
         )
 
         if response.status_code == 200:
@@ -271,6 +326,7 @@ def rechercher_definition(mot):
                 nature = entree.get("pos", nature)
 
                 for sens in entree.get("senses", []):
+
                     for definition in sens.get("glosses", []):
 
                         if isinstance(definition, str):
@@ -290,7 +346,7 @@ def rechercher_definition(mot):
     except (requests.RequestException, ValueError, TypeError):
         pass
 
-    # SOURCE 2 : WIKTIONNAIRE
+    # SOURCE 3 : API CLASSIQUE DU WIKTIONNAIRE
 
     try:
         response = requests.get(
@@ -304,7 +360,7 @@ def rechercher_definition(mot):
                 "titles": mot
             },
             headers=HEADERS,
-            timeout=12
+            timeout=15
         )
 
         if response.status_code == 200:
@@ -356,7 +412,6 @@ def rechercher_definition(mot):
         pass
 
     return None
-
 
 # ==========================================
 # APPRENTISSAGE AUTOMATIQUE
