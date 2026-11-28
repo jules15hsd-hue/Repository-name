@@ -2,21 +2,12 @@ import streamlit as st
 import difflib
 import datetime
 from sklearn import tree
-from wiktionaryparser import WiktionaryParser
+from duckduckgo_search import DDGS
 
 st.set_page_config(page_title="Mon IA Dictionnaire", page_icon="🧠")
 st.title("🧠 Mon Assistant IA & Dictionnaire")
 
-# --- 1. INITIALISATION DU DICTIONNAIRE OFFICIEL (FRANÇAIS) ---
-@st.cache_resource
-def charger_parseur():
-    parser = WiktionaryParser()
-    parser.set_default_language("french")
-    return parser
-
-parser = charger_parseur()
-
-# --- 2. PRÉPARATION DE L'IA DES FRUITS ---
+# --- 1. PRÉPARATION DE L'IA DES FRUITS ---
 caracteristiques = (
     (140, 0),
     (130, 0),
@@ -28,10 +19,10 @@ caracteristiques = (
 etiquettes = (0, 0, 1, 1, 0, 1)
 ia_fruits = tree.DecisionTreeClassifier().fit(caracteristiques, etiquettes)
 
-# --- 3. MÉMOIRE RAPIDE DE L'IA ---
+# --- 2. MÉMOIRE RAPIDE DE L'IA ---
 if "cerveau" not in st.session_state:
     st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Je connais le dictionnaire français par cœur. Demande-moi n'importe quel mot !",
+        "bonjour": "Bonjour ! Je suis connecté au savoir mondial. Demande-moi n'importe quel mot ou sujet !",
         "salut": "Salut ! Quel mot veux-tu que je définisse ?",
         "coucou": "Coucou ! Pose-moi une question ou tape un mot du dictionnaire.",
         "ca va": "Je fonctionne à 100 % ! Et toi ?",
@@ -42,8 +33,8 @@ if "cerveau" not in st.session_state:
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# --- 4. FONCTION DE RECHERCHE DANS LE DICTIONNAIRE ---
-def chercher_dans_dictionnaire(texte):
+# --- 3. FONCTION DE RECHERCHE DICTIONNAIRE & SAVOIR MONDIAL ---
+def chercher_definition(texte):
     mots_inutiles = (
         "c'est quoi ", "qu'est-ce que ", "qu'est ce que ",
         "definition de ", "définition de ", "def de ",
@@ -53,33 +44,32 @@ def chercher_dans_dictionnaire(texte):
     mot_cle = texte
     for mot in mots_inutiles:
         mot_cle = mot_cle.replace(mot, "")
-    mot_cle = mot_cle.strip().lower()
+    mot_cle = mot_cle.strip()
     
     if not mot_cle:
         return None
 
     try:
-        resultat = parser.fetch(mot_cle, "french")
-        if resultat:
-            premier_bloc = next(iter(resultat))
-            definitions = premier_bloc.get("definitions", ())
-            if definitions:
-                prem_def = next(iter(definitions))
-                liste_textes = prem_def.get("text", ())
-                if liste_textes:
-                    texte_final = "\n- ".join(liste_textes)
-                    return f"📕 **Dictionnaire ({mot_cle}) :**\n\n- {texte_final}"
-    except Exception:
-        pass
+        with DDGS() as ddgs:
+            # Recherche en français (fr-fr) sur le moteur de connaissances
+            resultats = list(ddgs.text(f"définition {mot_cle}", region="fr-fr", max_results=2))
+            if resultats:
+                premier = next(iter(resultats))
+                titre = premier.get("title", mot_cle.capitalize())
+                resume = premier.get("body", "")
+                if resume:
+                    return f"📕 **Résultat pour « {mot_cle} » ({titre}) :**\n\n{resume}"
+    except Exception as e:
+        return f"⚠️ Erreur de connexion : {e}"
 
     return None
 
-# --- 5. ONGLETS DU SITE WEB ---
+# --- 4. ONGLETS DU SITE WEB ---
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption(f"🧠 Dictionnaire français connecté | {len(st.session_state.cerveau)} phrases en mémoire rapide")
-    question = st.text_input("Écris un mot du dictionnaire (ex: photosynthèse, éphémère, manger) :").lower().strip()
+    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Moteur de recherche dictionnaire actif")
+    question = st.text_input("Écris un mot ou une question (ex: photosynthèse, éphémère, Napoléon) :").lower().strip()
     
     if question:
         if "heure" in question or "date" in question:
@@ -92,7 +82,7 @@ with onglet1:
                 st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
                 with st.spinner("Recherche de la définition..."):
-                    definition = chercher_dans_dictionnaire(question)
+                    definition = chercher_definition(question)
                 if definition:
                     st.success(definition)
                     st.session_state.cerveau[question] = definition
