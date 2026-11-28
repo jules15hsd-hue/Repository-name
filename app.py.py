@@ -1,4 +1,13 @@
-
+import streamlit as st
+import json
+import requests
+import difflib
+import datetime
+import ast
+import operator
+import re
+from urllib.parse import quote
+from sklearn.tree import DecisionTreeClassifier
             # 1. Chercher dans la mémoire
             reponse = chercher_dans_cerveau(message)
 
