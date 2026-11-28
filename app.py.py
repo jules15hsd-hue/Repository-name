@@ -33,7 +33,7 @@ if "cerveau" not in st.session_state:
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# --- 3. FONCTION DE RECHERCHE PRÉCISE ---
+# --- 3. FONCTION DE RECHERCHE FIABLE ---
 def chercher_definition(texte):
     mots_inutiles = (
         "c'est quoi ", "qu'est-ce que ", "qu'est ce que ",
@@ -51,24 +51,15 @@ def chercher_definition(texte):
 
     try:
         with DDGS() as ddgs:
-            # 1. Recherche ciblée sur Wiktionnaire FR et Wikipédia FR
-            requete = f"intitle:{mot_cle} site:fr.wiktionary.org"
-            resultats = list(ddgs.text(requete, region="fr-fr", max_results=3))
+            # Recherche simple sans opérateurs bloqués par DuckDuckGo
+            resultats = list(ddgs.text(f"définition de {mot_cle} wiktionnaire", region="fr-fr", max_results=5))
             
             for r in resultats:
                 titre = r.get("title", "").lower()
                 resume = r.get("body", "")
-                if mot_cle.lower() in titre and resume:
-                    return f"📕 **Dictionnaire (« {mot_cle} ») :**\n\n{resume}"
-                    
-            # 2. Secours sur Wikipédia FR en vérifiant le titre exact
-            requete_wiki = f"intitle:{mot_cle} site:fr.wikipedia.org"
-            resultats_wiki = list(ddgs.text(requete_wiki, region="fr-fr", max_results=3))
-            for r in resultats_wiki:
-                titre = r.get("title", "").lower()
-                resume = r.get("body", "")
-                if mot_cle.lower() in titre and resume:
-                    return f"📖 **Encyclopédie (« {mot_cle} ») :**\n\n{resume}"
+                # Vérifie que le mot exact est bien dans le titre ou le résumé
+                if (mot_cle.lower() in titre or mot_cle.lower() in resume.lower()) and len(resume) > 25:
+                    return f"📕 **Définition (« {mot_cle} ») :**\n\n{resume}"
     except Exception as e:
         return f"⚠️ Erreur de connexion : {e}"
 
@@ -78,7 +69,7 @@ def chercher_definition(texte):
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Dictionnaire Wiktionnaire & Wikipédia FR")
+    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Dictionnaire français activé")
     question = st.text_input("Écris un mot ou une question (ex: sérendipité, supernova, algorithme) :").lower().strip()
     
     if question:
@@ -91,7 +82,7 @@ with onglet1:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
-                with st.spinner("Recherche de la définition exacte..."):
+                with st.spinner("Recherche de la définition..."):
                     definition = chercher_definition(question)
                 if definition:
                     st.success(definition)
