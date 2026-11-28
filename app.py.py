@@ -7,6 +7,7 @@ import datetime
 import ast
 import operator
 import re
+import base64
 from urllib.parse import quote
 from sklearn.tree import DecisionTreeClassifier
 
@@ -21,13 +22,17 @@ st.set_page_config(
 )
 
 st.title("🧠 Mon Intelligence Artificielle")
-st.caption(
-    "Une IA avec mémoire, dictionnaire français, "
-    "machine learning et calculatrice."
-)
+st.caption("Une IA avec mémoire, dictionnaire, machine learning et calculatrice.")
+
+HEADERS = {
+    "User-Agent": "MonIA-Dictionnaire/2.0"
+}
+
+FICHIER_LOCAL = "dictionnaire.json"
+FICHIER_GITHUB = "dictionnaire.json"
 
 # ==========================================
-# SESSION STATE : CERVEAU
+# MEMOIRE DU CHATBOT
 # ==========================================
 
 if "cerveau" not in st.session_state:
@@ -44,51 +49,195 @@ if "historique" not in st.session_state:
     st.session_state.historique = []
 
 # ==========================================
-# CHARGEMENT DU DICTIONNAIRE LOCAL
+# CONNEXION A GITHUB POUR SAUVEGARDER
 # ==========================================
 
-@st.cache_data
-def charger_dictionnaire():
+def configuration_github():
     try:
-        with open("dictionnaire.json", "r", encoding="utf-8") as fichier:
+        return {
+            "token": st.secrets["GITHUB_TOKEN"],
+            "repo": st.secrets["GITHUB_REPO"],
+            "branch": st.secrets.get("GITHUB_BRANCH", "main")
+        }
+    except Exception:
+        return None
+
+
+def url_github():
+    config = configuration_github()
+
+    if not config:
+        return None
+
+    return (
+        "https://api.github.com/repos/"
+        + config["repo"]
+        + "/contents/"
+        + FICHIER_GITHUB
+    )
+
+
+def entetes_github():
+    config = configuration_github()
+
+    return {
+        "Authorization": f"Bearer {config['token']}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+
+# ==========================================
+# CHARGEMENT DU DICTIONNAIRE
+# ==========================================
+
+def charger_dictionnaire():
+
+    url = url_github()
+
+    # Essayer de charger depuis GitHub
+    if url:
+        try:
+            config = configuration_github()
+
+            response = requests.get(
+                url,
+                headers=entetes_github(),
+                params={"ref": config["branch"]},
+                timeout=15
+            )
+
+            if response.status_code == 200:
+                contenu = response.json()
+                donnees = base64.b64decode(
+                    contenu["content"]
+                ).decode("utf-8")
+
+                return json.loads(donnees)
+
+            if response.status_code == 404:
+                return {}
+
+            st.warning(
+                "Impossible de charger le dictionnaire GitHub. "
+                "Utilisation du fichier local."
+            )
+
+        except Exception:
+            st.warning("Erreur lors du chargement depuis GitHub.")
+
+    # Solution de secours : fichier local
+    try:
+        with open(FICHIER_LOCAL, "r", encoding="utf-8") as fichier:
             return json.load(fichier)
-
-    except FileNotFoundError:
-        return {}
-
-    except json.JSONDecodeError:
-        st.error("Le fichier dictionnaire.json contient une erreur.")
+    except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
 dictionnaire = charger_dictionnaire()
 
 
-def chercher_dictionnaire(mot):
-    mot = mot.strip().lower()
-    return dictionnaire.get(mot)
-
-
 # ==========================================
-# DICTIONNAIRE FRANÇAIS SUR INTERNET
+# SAUVEGARDE DU DICTIONNAIRE
 # ==========================================
 
-HEADERS = {
-    "User-Agent": (
-        "MonIA-Dictionnaire/1.0 "
-        "(application éducative Streamlit)"
+def sauvegarder_dictionnaire():
+
+    contenu = json.dumps(
+        dictionnaire,
+        ensure_ascii=False,
+        indent=4
     )
-}
+
+    # Toujours essayer la sauvegarde locale
+    try:
+        with open(FICHIER_LOCAL, "w", encoding="utf-8") as fichier:
+            fichier.write(contenu)
+    except OSError:
+        pass
+
+    url = url_github()
+
+    # Sans configuration GitHub, seule la sauvegarde locale est possible
+    if not url:
+        return False
+
+    try:
+        config = configuration_github()
+
+        # Récupérer le SHA du fichier existant
+        response = requests.get(
+            url,
+            headers=entetes_github(),
+            params={"ref": config["branch"]},
+            timeout=15
+        )
+
+        sha = None
+
+        if response.status_code == 200:
+            sha = response.json().get("sha")
+        elif response.status_code != 404:
+            return False
+
+        donnees = {
+            "message": "Mise à jour automatique du dictionnaire de mon IA",
+            "content": base64.b64encode(
+                contenu.encode("utf-8")
+            ).decode("utf-8"),
+            "branch": config["branch"]
+        }
+
+        if sha:
+            donnees["sha"] = sha
+
+        sauvegarde = requests.put(
+            url,
+            headers=entetes_github(),
+            json=donnees,
+            timeout=30
+        )
+
+        return sauvegarde.status_code in (200, 201)
+
+    except Exception:
+        return False
 
 
-def nettoyer_mot(mot):
-    return re.sub(r"\s+", " ", mot.strip())
+# ==========================================
+# RECHERCHE DANS LE DICTIONNAIRE
+# ==========================================
+
+def chercher_dictionnaire(mot):
+
+    mot = mot.strip().lower()
+
+    resultat = dictionnaire.get(mot)
+
+    if resultat:
+        return resultat
+
+    correspondances = difflib.get_close_matches(
+        mot,
+        dictionnaire.keys(),
+        n=1,
+        cutoff=0.90
+    )
+
+    if correspondances:
+        return dictionnaire[correspondances[0]]
+
+    return None
 
 
-@st.cache_data(ttl=86400, show_spinner=False)
+# ==========================================
+# RECHERCHE SUR INTERNET
+# ==========================================
+
+@st.cache_data(ttl=3600, show_spinner=False)
 def rechercher_definition(mot):
 
-    mot = nettoyer_mot(mot)
+    mot = re.sub(r"\s+", " ", mot.strip())
 
     if not mot or len(mot) > 100:
         return None
@@ -109,28 +258,34 @@ def rechercher_definition(mot):
         )
 
         if response.status_code == 200:
+
             data = response.json()
             definitions = []
+            nature = ""
 
             for entree in data.get("entries", []):
+
                 if entree.get("lang_code", "").lower() != "fr":
                     continue
 
+                nature = entree.get("pos", nature)
+
                 for sens in entree.get("senses", []):
                     for definition in sens.get("glosses", []):
+
                         if isinstance(definition, str):
                             definition = definition.strip()
 
                             if definition and definition not in definitions:
                                 definitions.append(definition)
 
-                if definitions:
-                    return {
-                        "mot": mot,
-                        "definitions": definitions[:8],
-                        "nature": entree.get("pos", ""),
-                        "source": "Wiktionnaire via WiktApi"
-                    }
+            if definitions:
+                return {
+                    "mot": mot,
+                    "definitions": definitions[:8],
+                    "nature": nature,
+                    "source": "Wiktionnaire via WiktApi"
+                }
 
     except (requests.RequestException, ValueError, TypeError):
         pass
@@ -138,27 +293,25 @@ def rechercher_definition(mot):
     # SOURCE 2 : WIKTIONNAIRE
 
     try:
-        url = "https://fr.wiktionary.org/w/api.php"
-
-        params = {
-            "action": "query",
-            "format": "json",
-            "prop": "extracts",
-            "explaintext": 1,
-            "redirects": 1,
-            "titles": mot
-        }
-
         response = requests.get(
-            url,
-            params=params,
+            "https://fr.wiktionary.org/w/api.php",
+            params={
+                "action": "query",
+                "format": "json",
+                "prop": "extracts",
+                "explaintext": 1,
+                "redirects": 1,
+                "titles": mot
+            },
             headers=HEADERS,
             timeout=12
         )
 
         if response.status_code == 200:
-            data = response.json()
-            pages = data.get("query", {}).get("pages", {})
+
+            pages = response.json().get(
+                "query", {}
+            ).get("pages", {})
 
             for page in pages.values():
 
@@ -179,9 +332,11 @@ def rechercher_definition(mot):
                 definitions = []
 
                 for ligne in partie_fr.splitlines():
+
                     ligne = ligne.strip()
 
                     if re.match(r"^#+\s+", ligne):
+
                         definition = re.sub(
                             r"^#+\s*", "", ligne
                         ).strip()
@@ -189,20 +344,11 @@ def rechercher_definition(mot):
                         if definition and definition not in definitions:
                             definitions.append(definition)
 
-                    if re.match(
-                        r"^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ -]+\s*(?:\[modifier\])?\s*$",
-                        ligne
-                    ):
-                        if ligne.lower().startswith(
-                            ("anglais", "allemand", "espagnol", "italien")
-                        ):
-                            break
-
                 if definitions:
                     return {
                         "mot": page.get("title", mot),
                         "definitions": definitions[:8],
-                        "nature": "Voir les sens du mot",
+                        "nature": "",
                         "source": "Wiktionnaire"
                     }
 
@@ -213,7 +359,33 @@ def rechercher_definition(mot):
 
 
 # ==========================================
-# RECHERCHE DANS LE CERVEAU
+# APPRENTISSAGE AUTOMATIQUE
+# ==========================================
+
+def apprendre_definition(resultat):
+
+    mot = resultat["mot"].strip().lower()
+
+    definitions = resultat.get("definitions", [])
+
+    if not mot or not definitions:
+        return False
+
+    texte = ""
+
+    if resultat.get("nature"):
+        texte += f"Nature : {resultat['nature']}\n\n"
+
+    for numero, definition in enumerate(definitions, 1):
+        texte += f"{numero}. {definition}\n\n"
+
+    dictionnaire[mot] = texte.strip()
+
+    return sauvegarder_dictionnaire()
+
+
+# ==========================================
+# CERVEAU DU CHATBOT
 # ==========================================
 
 def chercher_dans_cerveau(question):
@@ -267,9 +439,10 @@ def calculer(expression):
                 return noeud.value
 
         if isinstance(noeud, ast.BinOp):
-            operateur_calcul = OPERATEURS.get(type(noeud.op))
 
-            if operateur_calcul is None:
+            operation = OPERATEURS.get(type(noeud.op))
+
+            if operation is None:
                 raise ValueError("Opération interdite.")
 
             gauche = evaluer(noeud.left)
@@ -278,7 +451,7 @@ def calculer(expression):
             if isinstance(noeud.op, ast.Pow) and abs(droite) > 100:
                 raise ValueError("Exposant trop grand.")
 
-            resultat = operateur_calcul(gauche, droite)
+            resultat = operation(gauche, droite)
 
             if abs(resultat) > 10**100:
                 raise ValueError("Résultat trop grand.")
@@ -286,10 +459,11 @@ def calculer(expression):
             return resultat
 
         if isinstance(noeud, ast.UnaryOp):
-            operateur_calcul = OPERATEURS.get(type(noeud.op))
 
-            if operateur_calcul is not None:
-                return operateur_calcul(evaluer(noeud.operand))
+            operation = OPERATEURS.get(type(noeud.op))
+
+            if operation:
+                return operation(evaluer(noeud.operand))
 
         raise ValueError("Expression non autorisée.")
 
@@ -297,7 +471,7 @@ def calculer(expression):
 
 
 # ==========================================
-# LES 3 ONGLETS
+# LES TROIS ONGLETS
 # ==========================================
 
 tab1, tab2, tab3 = st.tabs([
@@ -315,48 +489,37 @@ with tab1:
 
     st.header("💬 Discute avec mon IA")
 
-    st.caption(
-        "Pose une question, demande une définition "
-        "ou apprends-moi une nouvelle réponse."
-    )
-
     question = st.text_input(
         "Écris ton message :",
         key="question_chat"
     )
 
-    if st.button("Envoyer 🚀", key="envoyer_chat"):
+    if st.button("Envoyer 🚀"):
 
         if question.strip():
 
             message = question.strip()
             message_minuscule = message.lower()
 
-            # DATE ET HEURE
-
             if "heure" in message_minuscule:
+
                 reponse = (
                     "Il est actuellement "
                     + datetime.datetime.now().strftime("%H:%M:%S")
-                    + "."
                 )
 
             elif "date" in message_minuscule:
+
                 reponse = (
                     "Nous sommes le "
                     + datetime.datetime.now().strftime("%d/%m/%Y")
-                    + "."
                 )
 
             else:
 
-                # 1. CHERCHER DANS LA MEMOIRE
-
                 reponse = chercher_dans_cerveau(message)
 
                 if reponse is None:
-
-                    # 2. IDENTIFIER LE MOT DEMANDE
 
                     recherche = re.search(
                         r"(?:définition\s+de|définis\s+|"
@@ -368,16 +531,12 @@ with tab1:
 
                     if recherche:
                         mot = recherche.group(1).strip(" ?!.,;:")
-
                     elif len(message.split()) == 1:
                         mot = message.strip(" ?!.,;:")
-
                     else:
                         mot = None
 
                     if mot:
-
-                        # 3. CHERCHER DANS LE DICTIONNAIRE LOCAL
 
                         definition_locale = chercher_dictionnaire(mot)
 
@@ -386,14 +545,14 @@ with tab1:
                             reponse = (
                                 f"📖 **{mot.capitalize()}**\n\n"
                                 f"{definition_locale}\n\n"
-                                "📚 Source : dictionnaire intégré."
+                                "📚 Source : dictionnaire de mon IA."
                             )
 
                         else:
 
-                            # 4. CHERCHER SUR INTERNET
+                            with st.spinner("Je cherche la définition..."):
 
-                            resultat = rechercher_definition(mot)
+                                resultat = rechercher_definition(mot)
 
                             if resultat:
 
@@ -401,7 +560,7 @@ with tab1:
                                     f"📖 **{resultat['mot'].capitalize()}**\n\n"
                                 )
 
-                                if resultat["nature"]:
+                                if resultat.get("nature"):
                                     reponse += (
                                         f"*Nature : {resultat['nature']}*\n\n"
                                     )
@@ -409,36 +568,42 @@ with tab1:
                                 for i, definition in enumerate(
                                     resultat["definitions"], 1
                                 ):
+                                    reponse += f"**{i}.** {definition}\n\n"
+
+                                reponse += f"📚 Source : {resultat['source']}"
+
+                                sauvegarde = apprendre_definition(resultat)
+
+                                if sauvegarde:
                                     reponse += (
-                                        f"**{i}.** {definition}\n\n"
+                                        "\n\n💾 Mot enregistré dans mon dictionnaire !"
+                                    )
+                                else:
+                                    reponse += (
+                                        "\n\n⚠️ Définition trouvée, "
+                                        "mais sauvegarde permanente indisponible."
                                     )
 
-                                reponse += (
-                                    f"📚 Source : {resultat['source']}"
-                                )
-
                             else:
+
                                 reponse = (
-                                    f"Je n'ai pas trouvé de définition française "
-                                    f"fiable pour « {mot} ».\n\n"
-                                    "Tu peux m'apprendre ce mot dans "
-                                    "la section Apprentissage !"
+                                    f"Je n'ai pas trouvé de définition fiable "
+                                    f"pour « {mot} »."
                                 )
 
                     else:
+
                         reponse = (
-                            "Je ne connais pas encore la réponse. "
+                            "Je ne connais pas encore cette réponse. "
                             "Tu peux me l'apprendre ci-dessous !"
                         )
-
-            # ENREGISTRER LA CONVERSATION
 
             st.session_state.historique.append({
                 "question": message,
                 "reponse": reponse
             })
 
-    # AFFICHAGE DES CONVERSATIONS
+    # HISTORIQUE
 
     for discussion in reversed(st.session_state.historique):
 
@@ -451,19 +616,14 @@ with tab1:
     # APPRENTISSAGE MANUEL
 
     st.divider()
-
     st.subheader("🎓 Apprentissage de mon IA")
-
-    st.write(
-        "Apprends une nouvelle réponse à ton intelligence artificielle."
-    )
 
     with st.form("apprentissage"):
 
         nouvelle_question = st.text_input("Nouvelle question")
         nouvelle_reponse = st.text_area("Réponse à mémoriser")
 
-        apprendre = st.form_submit_button("Apprendre à mon IA 🧠")
+        apprendre = st.form_submit_button("Apprendre 🧠")
 
         if apprendre:
 
@@ -473,24 +633,31 @@ with tab1:
 
                 st.session_state.cerveau[cle] = nouvelle_reponse.strip()
 
-                st.success(
-                    "Bravo ! Ton IA a appris une nouvelle réponse."
-                )
+                st.success("Ton IA a appris cette réponse !")
 
             else:
                 st.warning("Remplis les deux champs.")
 
-    # MEMOIRE
+    # VOIR LE DICTIONNAIRE
 
-    with st.expander("🧠 Voir le contenu de mon cerveau"):
+    with st.expander("📚 Voir mon dictionnaire"):
 
-        for cle, valeur in st.session_state.cerveau.items():
-            st.markdown(f"**{cle}** : {valeur}")
+        st.write(f"Nombre de mots enregistrés : {len(dictionnaire)}")
 
-        st.write(
-            f"Nombre de réponses mémorisées : "
-            f"{len(st.session_state.cerveau)}"
-        )
+        recherche_mot = st.text_input("Rechercher un mot")
+
+        if recherche_mot.strip():
+
+            definition = chercher_dictionnaire(recherche_mot)
+
+            if definition:
+                st.write(definition)
+            else:
+                st.info("Mot absent du dictionnaire.")
+
+        if st.button("Afficher les 30 premiers mots"):
+            for mot in sorted(dictionnaire.keys())[:30]:
+                st.markdown(f"**{mot}** : {dictionnaire[mot]}")
 
 
 # ==========================================
@@ -501,12 +668,7 @@ with tab2:
 
     st.header("🤖 Reconnaissance des fruits")
 
-    st.write(
-        "Mon IA apprend à reconnaître une pomme "
-        "ou une orange selon son poids et sa texture."
-    )
-
-    # Texture : 0 = lisse ; 1 = rugueuse
+    st.write("Mon IA apprend à reconnaître une pomme ou une orange.")
 
     X = [
         [150, 0],
@@ -520,14 +682,8 @@ with tab2:
     ]
 
     y = [
-        "Pomme",
-        "Pomme",
-        "Pomme",
-        "Pomme",
-        "Orange",
-        "Orange",
-        "Orange",
-        "Orange"
+        "Pomme", "Pomme", "Pomme", "Pomme",
+        "Orange", "Orange", "Orange", "Orange"
     ]
 
     modele = DecisionTreeClassifier(random_state=42)
@@ -549,17 +705,13 @@ with tab2:
 
     if st.button("Reconnaître le fruit 🍎"):
 
-        prediction = modele.predict([
-            [poids, texture_num]
-        ])
+        prediction = modele.predict([[poids, texture_num]])
 
-        st.success(
-            f"Mon IA pense que c'est une : {prediction[0]} !"
-        )
+        st.success(f"Mon IA pense que c'est une : {prediction[0]} !")
 
         st.caption(
-            "Attention : ce modèle est un exercice pédagogique, "
-            "pas un véritable système d'identification des fruits."
+            "Exercice pédagogique : ce modèle ne permet pas "
+            "d'identifier réellement tous les fruits."
         )
 
 
@@ -591,6 +743,4 @@ with tab3:
             st.error("Impossible de diviser par zéro.")
 
         except Exception:
-            st.error(
-                "Calcul invalide ou opération non autorisée."
-            )
+            st.error("Calcul invalide ou opération non autorisée.")
