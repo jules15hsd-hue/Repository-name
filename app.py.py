@@ -37,16 +37,6 @@ if "cerveau" not in st.session_state:
         "au revoir": "À bientôt !"
     }
     
-if "cerveau" not in st.session_state:
-    st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Comment vas-tu ?",
-        "salut": "Salut ! Que puis-je faire pour toi ?",
-        "comment vas-tu": "Très bien, merci ! Et toi ?",
-        "qui es-tu": "Je suis une intelligence artificielle créée en Python.",
-        "merci": "Avec plaisir !",
-        "au revoir": "À bientôt !"
-    }
-
 # ==========================================
 # CHARGEMENT DU DICTIONNAIRE LOCAL
 # ==========================================
