@@ -33,7 +33,7 @@ if "cerveau" not in st.session_state:
         "raconte une blague": "Que dit un informaticien quand il s'ennuie ? Je m'ennuie... C'est binaire, non ?"
     }
 
-# --- 3. FONCTION DE RECHERCHE DICTIONNAIRE LAROUSSE ---
+# --- 3. FONCTION DE RECHERCHE PRÉCISE ---
 def chercher_definition(texte):
     mots_inutiles = (
         "c'est quoi ", "qu'est-ce que ", "qu'est ce que ",
@@ -51,24 +51,24 @@ def chercher_definition(texte):
 
     try:
         with DDGS() as ddgs:
-            # Cible uniquement la section dictionnaire de Larousse (aucun risque de hors-sujet)
-            requete = f'"{mot_cle}" site:larousse.fr/dictionnaires/francais'
+            # 1. Recherche ciblée sur Wiktionnaire FR et Wikipédia FR
+            requete = f"intitle:{mot_cle} site:fr.wiktionary.org"
             resultats = list(ddgs.text(requete, region="fr-fr", max_results=3))
             
             for r in resultats:
+                titre = r.get("title", "").lower()
                 resume = r.get("body", "")
-                # Vérifie que le résumé contient bien une vraie définition et pas une pub
-                if resume and len(resume) > 30 and "bourse" not in resume.lower():
-                    return f"📕 **Dictionnaire Larousse (« {mot_cle} ») :**\n\n{resume}"
+                if mot_cle.lower() in titre and resume:
+                    return f"📕 **Dictionnaire (« {mot_cle} ») :**\n\n{resume}"
                     
-            # Secours : si le mot n'est pas dans Larousse (ex: nom propre), cherche sur Wikipédia FR
-            requete_wiki = f'"{mot_cle}" site:fr.wikipedia.org'
-            resultats_wiki = list(ddgs.text(requete_wiki, region="fr-fr", max_results=1))
-            if resultats_wiki:
-                premier_wiki = next(iter(resultats_wiki))
-                resume_wiki = premier_wiki.get("body", "")
-                if resume_wiki:
-                    return f"📖 **Encyclopédie (« {mot_cle} ») :**\n\n{resume_wiki}"
+            # 2. Secours sur Wikipédia FR en vérifiant le titre exact
+            requete_wiki = f"intitle:{mot_cle} site:fr.wikipedia.org"
+            resultats_wiki = list(ddgs.text(requete_wiki, region="fr-fr", max_results=3))
+            for r in resultats_wiki:
+                titre = r.get("title", "").lower()
+                resume = r.get("body", "")
+                if mot_cle.lower() in titre and resume:
+                    return f"📖 **Encyclopédie (« {mot_cle} ») :**\n\n{resume}"
     except Exception as e:
         return f"⚠️ Erreur de connexion : {e}"
 
@@ -78,7 +78,7 @@ def chercher_definition(texte):
 onglet1, onglet2, onglet3 = st.tabs(("💬 IA & Dictionnaire", "🍎 Analyser un fruit", "🧮 Calculatrice"))
 
 with onglet1:
-    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Dictionnaire Larousse & Wikipédia FR")
+    st.caption(f"🧠 Connaissances mémorisées : {len(st.session_state.cerveau)} | Dictionnaire Wiktionnaire & Wikipédia FR")
     question = st.text_input("Écris un mot ou une question (ex: sérendipité, supernova, algorithme) :").lower().strip()
     
     if question:
@@ -91,7 +91,7 @@ with onglet1:
                 meilleure = next(iter(correspondances))
                 st.info(f"**IA :** {st.session_state.cerveau.get(meilleure)}")
             else:
-                with st.spinner("Recherche dans le dictionnaire Larousse..."):
+                with st.spinner("Recherche de la définition exacte..."):
                     definition = chercher_definition(question)
                 if definition:
                     st.success(definition)
