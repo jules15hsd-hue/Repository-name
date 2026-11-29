@@ -697,17 +697,18 @@ with tab2:
         placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris...",
         height=120
     )
-style = st.selectbox(
-    "🎨 Choisis le style de ton image :",
-    [
-        "📸 Réaliste",
-        "⛩️ Manga",
-        "🧊 3D",
-        "🖍️ Dessin animé"
-    ]
-)
-    if st.button("✨ Générer mon image", use_container_width=True):
 
+    style = st.selectbox(
+        "🎨 Choisis le style de ton image :",
+        [
+            "📸 Réaliste",
+            "⛩️ Manga",
+            "🧊 3D",
+            "🖍️ Dessin animé"
+        ]
+    )
+
+    if st.button("✨ Générer mon image", use_container_width=True):
         if not description.strip():
             st.warning("Écris d'abord une description !")
 
