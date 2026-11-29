@@ -869,3 +869,44 @@ with tab3:
 
         except Exception:
             st.error("Calcul invalide ou opération non autorisée.")
+# ==========================================
+# ONGLET 4 : GALERIE D'IMAGES
+# ==========================================
+
+with tab4:
+
+    st.header("🖼️ Ma galerie d'images")
+
+    if not st.session_state.galerie_images:
+
+        st.info("Aucune image pour le moment. Génère ta première image ! 🎨")
+
+    else:
+
+        st.write(
+            f"{len(st.session_state.galerie_images)} image(s) dans ta galerie."
+        )
+
+        for numero, element in enumerate(
+            reversed(st.session_state.galerie_images),
+            start=1
+        ):
+
+            with st.container(border=True):
+
+                st.image(
+                    element["image"],
+                    use_container_width=True
+                )
+
+                st.write("**Description :**", element["description"])
+                st.write("**Style :**", element["style"])
+                st.caption("Créée le " + element["date"])
+
+                st.download_button(
+                    "📥 Télécharger",
+                    data=element["image"],
+                    file_name=f"image_{numero}.png",
+                    mime="image/png",
+                    key=f"galerie_download_{numero}"
+                )
