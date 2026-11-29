@@ -1,4 +1,3 @@
-
 import base64
 import ast
 import operator
@@ -8,6 +7,7 @@ import datetime
 import difflib
 from urllib.parse import quote
 from html import unescape
+
 import requests
 import streamlit as st
 import extra_streamlit_components as stx
@@ -36,7 +36,6 @@ FICHIER_GITHUB = "dictionnaire.json"
 
 st.markdown("""
 <style>
-
 .stApp {
     background:
         radial-gradient(ellipse at 10% 0%, #153b29 0%, transparent 40%),
@@ -255,7 +254,6 @@ hr {
     font-size: 12px;
     margin-top: 25px;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -265,7 +263,6 @@ hr {
 # ============================================================
 
 def initialiser_session():
-
     valeurs = {
         "page": "Accueil",
         "utilisateur": None,
@@ -275,7 +272,10 @@ def initialiser_session():
             "bonjour": "Bonjour ! Comment vas-tu ?",
             "salut": "Salut ! Que puis-je faire pour toi ?",
             "comment vas-tu": "Très bien, merci ! Et toi ?",
-            "qui es-tu": "Je suis Saint-Avertin GPT, une intelligence artificielle créée en Python.",
+            "qui es-tu": (
+                "Je suis Saint-Avertin GPT, "
+                "une intelligence artificielle créée en Python."
+            ),
             "merci": "Avec plaisir !",
             "au revoir": "À bientôt !"
         }
@@ -287,28 +287,20 @@ def initialiser_session():
 
 
 initialiser_session()
-# ============================================================
-# GESTION DES COOKIES
-# ============================================================
 
-cookie_manager = stx.CookieManager(key="sa_cookie_manager")
-cookies = cookie_manager.get_all()
 
 # ============================================================
 # 4. CONNEXION SUPABASE
 # ============================================================
 
 def creer_client_supabase():
-
     return create_client(
         st.secrets["SUPABASE_URL"],
         st.secrets["SUPABASE_KEY"]
     )
 
 
-# Création du client Supabase
 try:
-
     if "supabase_client" not in st.session_state:
         st.session_state.supabase_client = creer_client_supabase()
 
@@ -316,55 +308,63 @@ try:
     supabase_disponible = True
 
 except Exception as erreur:
-
     supabase = None
     supabase_disponible = False
 
 
 # ============================================================
-# RESTAURATION AUTOMATIQUE DE LA CONNEXION
+# 5. GESTION DES COOKIES ET RESTAURATION DE CONNEXION
 # ============================================================
 
-if supabase_disponible and st.session_state.utilisateur is None:
+cookie_manager = stx.CookieManager(key="sa_cookie_manager")
 
+try:
+    cookies = cookie_manager.get_all() or {}
+except Exception:
+    cookies = {}
+
+if supabase_disponible and st.session_state.utilisateur is None:
     refresh_token = cookies.get("sa_refresh_token")
 
     if refresh_token:
-
         try:
-
             resultat_session = supabase.auth.refresh_session(
                 refresh_token
             )
 
-            if resultat_session.session and resultat_session.user:
+            session = resultat_session.session
+            utilisateur = resultat_session.user
 
-                st.session_state.utilisateur = resultat_session.user
+            if session and utilisateur:
+                st.session_state.utilisateur = utilisateur
 
                 cookie_manager.set(
                     "sa_refresh_token",
-                    resultat_session.session.refresh_token,
-                    expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                    session.refresh_token,
+                    expires_at=(
+                        datetime.datetime.now()
+                        + datetime.timedelta(days=7)
+                    ),
                     secure=True,
                     same_site="lax",
-                    key="sauvegarder_session"
+                    key="restaurer_session"
                 )
 
-        except Exception as erreur:
-
-            cookie_manager.delete(
-                "sa_refresh_token",
-                key="supprimer_session_invalide"
-            )
-
+        except Exception:
+            try:
+                cookie_manager.delete(
+                    "sa_refresh_token",
+                    key="supprimer_cookie_invalide"
+                )
+            except Exception:
+                pass
 
 
 # ============================================================
-# 5. HISTORIQUE DES CONVERSATIONS
+# 6. HISTORIQUE DES CONVERSATIONS
 # ============================================================
 
 def enregistrer_conversation(question, reponse):
-
     utilisateur = st.session_state.utilisateur
 
     if utilisateur is None or not supabase_disponible:
@@ -380,7 +380,6 @@ def enregistrer_conversation(question, reponse):
 
 
 def charger_conversations():
-
     utilisateur = st.session_state.utilisateur
 
     if utilisateur is None or not supabase_disponible:
@@ -398,24 +397,21 @@ def charger_conversations():
 
 
 # ============================================================
-# 6. CONNEXION GITHUB
+# 7. CONNEXION GITHUB
 # ============================================================
 
 def configuration_github():
-
     try:
         return {
             "token": st.secrets["GITHUB_TOKEN"],
             "repo": st.secrets["GITHUB_REPO"],
             "branch": st.secrets.get("GITHUB_BRANCH", "main")
         }
-
     except Exception:
         return None
 
 
 def url_github():
-
     config = configuration_github()
 
     if not config:
@@ -430,7 +426,6 @@ def url_github():
 
 
 def entetes_github():
-
     config = configuration_github()
 
     if not config:
@@ -444,15 +439,13 @@ def entetes_github():
 
 
 # ============================================================
-# 7. CHARGEMENT DU DICTIONNAIRE
+# 8. CHARGEMENT DU DICTIONNAIRE
 # ============================================================
 
 def charger_dictionnaire():
-
     url = url_github()
 
     if url:
-
         try:
             config = configuration_github()
 
@@ -464,7 +457,6 @@ def charger_dictionnaire():
             )
 
             if response.status_code == 200:
-
                 contenu = response.json()
 
                 donnees = base64.b64decode(
@@ -486,7 +478,6 @@ def charger_dictionnaire():
 
     try:
         with open(FICHIER_LOCAL, "r", encoding="utf-8") as fichier:
-
             resultat = json.load(fichier)
 
             if isinstance(resultat, dict):
@@ -502,11 +493,10 @@ dictionnaire = charger_dictionnaire()
 
 
 # ============================================================
-# 8. SAUVEGARDE DU DICTIONNAIRE
+# 9. SAUVEGARDE DU DICTIONNAIRE
 # ============================================================
 
 def sauvegarder_dictionnaire():
-
     contenu = json.dumps(
         dictionnaire,
         ensure_ascii=False,
@@ -516,7 +506,6 @@ def sauvegarder_dictionnaire():
     try:
         with open(FICHIER_LOCAL, "w", encoding="utf-8") as fichier:
             fichier.write(contenu)
-
     except OSError:
         pass
 
@@ -539,7 +528,6 @@ def sauvegarder_dictionnaire():
 
         if response.status_code == 200:
             sha = response.json().get("sha")
-
         elif response.status_code != 404:
             return False
 
@@ -568,11 +556,10 @@ def sauvegarder_dictionnaire():
 
 
 # ============================================================
-# 9. RECHERCHE DANS LE DICTIONNAIRE
+# 10. RECHERCHE DANS LE DICTIONNAIRE
 # ============================================================
 
 def chercher_dictionnaire(mot):
-
     mot = mot.strip().lower()
 
     resultat = dictionnaire.get(mot)
@@ -594,7 +581,6 @@ def chercher_dictionnaire(mot):
 
 
 def nettoyer_definition(texte):
-
     texte = re.sub(r"<[^>]+>", " ", str(texte))
     texte = unescape(texte)
     texte = re.sub(r"\s+", " ", texte).strip()
@@ -603,19 +589,17 @@ def nettoyer_definition(texte):
 
 
 # ============================================================
-# 10. RECHERCHE DE DÉFINITIONS SUR INTERNET
+# 11. RECHERCHE DE DÉFINITIONS SUR INTERNET
 # ============================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def rechercher_definition(mot):
-
     mot = re.sub(r"\s+", " ", mot.strip())
 
     if not mot or len(mot) > 100:
         return None
 
     try:
-
         url = (
             "https://api.wiktapi.dev/v1/fr/word/"
             + quote(mot, safe="")
@@ -641,32 +625,26 @@ def rechercher_definition(mot):
         traductions = []
 
         for entree in data.get("entries", []):
-
             nature = entree.get("pos", nature)
 
             for son in entree.get("sounds", []):
-
                 if son.get("ipa") and not prononciation:
                     prononciation = son["ipa"]
 
             for sens in entree.get("senses", []):
-
                 for definition in sens.get("glosses", []):
-
                     definition = nettoyer_definition(definition)
 
                     if definition and definition not in definitions:
                         definitions.append(definition)
 
                 for exemple in sens.get("examples", []):
-
                     phrase = exemple.get("text", "")
 
                     if phrase and phrase not in exemples:
                         exemples.append(phrase)
 
             for traduction in entree.get("translations", []):
-
                 langue = traduction.get("lang", "")
                 mot_traduit = traduction.get("word", "")
 
@@ -676,7 +654,6 @@ def rechercher_definition(mot):
                     )
 
             for forme in entree.get("forms", []):
-
                 nom_forme = forme.get("form", "")
 
                 if nom_forme and nom_forme not in formes:
@@ -701,11 +678,10 @@ def rechercher_definition(mot):
 
 
 # ============================================================
-# 11. APPRENTISSAGE DU DICTIONNAIRE
+# 12. APPRENTISSAGE DU DICTIONNAIRE
 # ============================================================
 
 def apprendre_definition(resultat):
-
     mot = resultat["mot"].strip().lower()
     definitions = resultat.get("definitions", [])
 
@@ -753,11 +729,10 @@ def apprendre_definition(resultat):
 
 
 # ============================================================
-# 12. CERVEAU DU CHATBOT
+# 13. CERVEAU DU CHATBOT
 # ============================================================
 
 def chercher_dans_cerveau(question):
-
     question = question.lower().strip()
 
     if question in st.session_state.cerveau:
@@ -775,8 +750,9 @@ def chercher_dans_cerveau(question):
 
     return None
 
+
 # ============================================================
-# 12 BIS. INTELLIGENCE ARTIFICIELLE SAINT-AVERTIN GPT
+# 14. INTELLIGENCE ARTIFICIELLE SAINT-AVERTIN GPT
 # ============================================================
 
 MODELE_IA = "@cf/zai-org/glm-4.7-flash"
@@ -810,13 +786,11 @@ TON COMPORTEMENT :
 Tu représentes Saint-Avertin GPT.
 """
 
-def appeler_cloudflare_ia(question):
 
-    # Récupération des identifiants Cloudflare
+def appeler_cloudflare_ia(question):
     account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
     api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
-    # Adresse de l'API
     url = (
         "https://api.cloudflare.com/client/v4/accounts/"
         + account_id
@@ -829,7 +803,6 @@ def appeler_cloudflare_ia(question):
         "Content-Type": "application/json"
     }
 
-    # Instructions de l'assistant
     messages = [
         {
             "role": "system",
@@ -837,9 +810,8 @@ def appeler_cloudflare_ia(question):
         }
     ]
 
-    # Ajout des 6 derniers échanges
+    # Ajout des derniers échanges précédents
     for discussion in st.session_state.historique[-6:]:
-
         messages.append({
             "role": "user",
             "content": discussion["question"][:2000]
@@ -850,20 +822,17 @@ def appeler_cloudflare_ia(question):
             "content": discussion["reponse"][:3000]
         })
 
-    # Ajout de la question actuelle
     messages.append({
         "role": "user",
         "content": question[:4000]
     })
 
-    # Paramètres du modèle
     donnees = {
         "messages": messages,
         "max_completion_tokens": 4096,
         "temperature": 0.7
     }
 
-    # Envoi de la requête
     try:
         response = requests.post(
             url,
@@ -882,29 +851,26 @@ def appeler_cloudflare_ia(question):
             f"Erreur de connexion Cloudflare : {erreur}"
         )
 
-    # Vérification de la réponse HTTP
     if not response.ok:
         raise RuntimeError(
             f"Cloudflare HTTP {response.status_code} : "
             f"{response.text[:1000]}"
         )
 
-    # Lecture du résultat
     try:
         resultat = response.json()
     except ValueError:
-        raise RuntimeError("Cloudflare a renvoyé une réponse JSON invalide.")
+        raise RuntimeError(
+            "Cloudflare a renvoyé une réponse JSON invalide."
+        )
 
-    # Récupération du contenu
-    contenu = resultat.get("result") or resultat
-
-    # Vérification des erreurs Cloudflare
     if resultat.get("success") is False:
         raise RuntimeError(
             str(resultat.get("errors", "Erreur inconnue de Cloudflare"))
         )
 
-    # Récupération du texte généré
+    contenu = resultat.get("result") or resultat
+
     choices = contenu.get("choices", [])
     reponse_ia = None
 
@@ -918,14 +884,12 @@ def appeler_cloudflare_ia(question):
         if not reponse_ia:
             reponse_ia = choix.get("text")
 
-    # Compatibilité avec les autres formats de réponse
     if not reponse_ia:
         reponse_ia = contenu.get("response")
 
     if not reponse_ia:
         reponse_ia = contenu.get("generated_text")
 
-    # Vérification finale
     if not isinstance(reponse_ia, str) or not reponse_ia.strip():
         raise RuntimeError(
             "Impossible de récupérer le texte de la réponse Cloudflare. "
@@ -933,10 +897,8 @@ def appeler_cloudflare_ia(question):
         )
 
     return reponse_ia.strip()
-
-
 # ============================================================
-# 13. CALCULATRICE SÉCURISÉE
+# 15. CALCULATRICE SÉCURISÉE
 # ============================================================
 
 OPERATEURS = {
@@ -953,21 +915,18 @@ OPERATEURS = {
 
 
 def calculer(expression):
-
     arbre = ast.parse(expression, mode="eval")
 
     def evaluer(noeud):
-
         if isinstance(noeud, ast.Expression):
             return evaluer(noeud.body)
 
         if isinstance(noeud, ast.Constant):
-
             if type(noeud.value) in (int, float):
                 return noeud.value
+            raise ValueError("Nombre non autorisé.")
 
         if isinstance(noeud, ast.BinOp):
-
             operation = OPERATEURS.get(type(noeud.op))
 
             if operation is None:
@@ -987,7 +946,6 @@ def calculer(expression):
             return resultat
 
         if isinstance(noeud, ast.UnaryOp):
-
             operation = OPERATEURS.get(type(noeud.op))
 
             if operation:
@@ -999,13 +957,11 @@ def calculer(expression):
 
 
 # ============================================================
-# 14. IMAGE DE FOND OPTIONNELLE
+# 16. IMAGE DE FOND OPTIONNELLE
 # ============================================================
 
 try:
-
     with open("fond.jpg", "rb") as fichier:
-
         fond_base64 = base64.b64encode(
             fichier.read()
         ).decode("utf-8")
@@ -1032,18 +988,17 @@ except FileNotFoundError:
 
 
 # ============================================================
-# 15. NAVIGATION
+# 17. NAVIGATION
 # ============================================================
 
 if st.session_state.page != "Accueil":
-
     if st.button("← Retour à l'accueil", key="bouton_retour"):
         st.session_state.page = "Accueil"
         st.rerun()
 
 
 # ============================================================
-# 16. ACCUEIL
+# 18. ACCUEIL
 # ============================================================
 
 if st.session_state.page == "Accueil":
@@ -1075,9 +1030,7 @@ if st.session_state.page == "Accueil":
     colonnes = st.columns(4, gap="medium")
 
     for i, (icone, titre, description, page) in enumerate(cartes):
-
         with colonnes[i]:
-
             st.markdown(f"""
             <div class="sa-card">
                 <div class="sa-icon">{icone}</div>
@@ -1114,18 +1067,15 @@ if st.session_state.page == "Accueil":
     """, unsafe_allow_html=True)
 
 
-
 # ============================================================
-# 17. ASSISTANT IA
+# 19. ASSISTANT IA
 # ============================================================
 
 if st.session_state.page == "Assistant IA":
 
     st.header("💬 Discute avec Saint-Avertin GPT")
 
-    st.caption(
-        "🧠 Propulsé par Cloudflare Workers AI"
-    )
+    st.caption("🧠 Propulsé par Cloudflare Workers AI")
 
     question = st.text_input(
         "Écris ton message :",
@@ -1138,19 +1088,16 @@ if st.session_state.page == "Assistant IA":
 
             message = question.strip()
             message_minuscule = message.lower()
-
             reponse = None
 
             # 1. Heure et date
             if "heure" in message_minuscule:
-
                 reponse = (
                     "Il est actuellement "
                     + datetime.datetime.now().strftime("%H:%M:%S")
                 )
 
             elif "date" in message_minuscule:
-
                 reponse = (
                     "Nous sommes le "
                     + datetime.datetime.now().strftime("%d/%m/%Y")
@@ -1173,10 +1120,8 @@ if st.session_state.page == "Assistant IA":
 
                 if recherche:
                     mot = recherche.group(1).strip(" ?!.,;:")
-
                 elif len(message.split()) == 1:
                     mot = message.strip(" ?!.,;:")
-
                 else:
                     mot = None
 
@@ -1185,7 +1130,6 @@ if st.session_state.page == "Assistant IA":
                     definition_locale = chercher_dictionnaire(mot)
 
                     if definition_locale:
-
                         reponse = (
                             f"📖 **{mot.capitalize()}**\n\n"
                             f"{definition_locale}\n\n"
@@ -1193,13 +1137,10 @@ if st.session_state.page == "Assistant IA":
                         )
 
                     else:
-
                         with st.spinner("📚 Recherche de la définition..."):
-
                             resultat = rechercher_definition(mot)
 
                         if resultat:
-
                             reponse = (
                                 f"📖 **{resultat['mot'].capitalize()}**\n\n"
                             )
@@ -1227,56 +1168,44 @@ if st.session_state.page == "Assistant IA":
 
             # 4. Véritable intelligence artificielle
             if reponse is None:
-
                 try:
-
-                    with st.spinner(
-                        "🧠 Saint-Avertin GPT réfléchit..."
-                    ):
-
+                    with st.spinner("🧠 Saint-Avertin GPT réfléchit..."):
                         reponse = appeler_cloudflare_ia(message)
 
                 except KeyError:
-
                     reponse = (
                         "⚠️ Les identifiants Cloudflare sont introuvables. "
                         "Vérifie les Secrets de Streamlit."
                     )
-
                     st.error(reponse)
 
                 except requests.Timeout:
-
                     reponse = (
                         "⏳ Le modèle met trop de temps à répondre. "
                         "Réessaie dans quelques instants."
                     )
-
                     st.warning(reponse)
 
                 except requests.RequestException:
-
                     reponse = (
                         "🌐 Impossible de joindre Cloudflare. "
                         "Vérifie ta connexion et réessaie."
                     )
-
                     st.error(reponse)
 
                 except Exception as erreur:
-
                     message_erreur = str(erreur)
 
-                    if "429" in message_erreur or "quota" in message_erreur.lower():
-
+                    if (
+                        "429" in message_erreur
+                        or "quota" in message_erreur.lower()
+                    ):
                         reponse = (
                             "⚠️ Le quota gratuit de Workers AI semble "
                             "avoir été atteint. Réessaie après sa "
                             "réinitialisation."
                         )
-
                     else:
-
                         reponse = (
                             "⚠️ Une erreur est survenue pendant "
                             "la réponse de l'IA."
@@ -1285,28 +1214,24 @@ if st.session_state.page == "Assistant IA":
                     st.error(reponse)
                     st.caption(message_erreur[:500])
 
-            # 5. Sauvegarde locale
+            # 5. Sauvegarde locale de la conversation
             st.session_state.historique.append({
                 "question": message,
                 "reponse": reponse
             })
 
-            # 6. Sauvegarde Supabase
+            # 6. Sauvegarde dans Supabase si connecté
             if st.session_state.utilisateur is not None:
-
                 try:
-
                     enregistrer_conversation(message, reponse)
 
                 except Exception:
-
                     st.warning(
                         "La réponse est disponible, mais sa sauvegarde "
                         "dans ton compte a échoué."
                     )
 
         else:
-
             st.warning("Écris un message avant de l'envoyer.")
 
     # Affichage des conversations
@@ -1320,7 +1245,6 @@ if st.session_state.page == "Assistant IA":
 
     # Apprentissage manuel
     st.divider()
-
     st.subheader("🎓 Apprentissage de mon IA")
 
     with st.form("apprentissage"):
@@ -1334,17 +1258,14 @@ if st.session_state.page == "Assistant IA":
         apprendre = st.form_submit_button("Apprendre 🧠")
 
         if apprendre:
-
             if nouvelle_question.strip() and nouvelle_reponse.strip():
 
                 cle = nouvelle_question.strip().lower()
-
                 st.session_state.cerveau[cle] = nouvelle_reponse.strip()
 
                 st.success("Ton IA a appris cette réponse !")
 
             else:
-
                 st.warning("Remplis les deux champs.")
 
     # Voir le dictionnaire
@@ -1360,26 +1281,20 @@ if st.session_state.page == "Assistant IA":
         )
 
         if recherche_mot.strip():
-
             definition = chercher_dictionnaire(recherche_mot)
 
             if definition:
                 st.write(definition)
-
             else:
                 st.info("Mot absent du dictionnaire.")
 
         if st.button("Afficher les 30 premiers mots"):
-
             for mot in sorted(dictionnaire.keys())[:30]:
-
                 st.markdown(
                     f"**{mot}** : {dictionnaire[mot]}"
                 )
-
-
 # ============================================================
-# 18. GÉNÉRATEUR D'IMAGES IA
+# 20. GÉNÉRATEUR D'IMAGES IA
 # ============================================================
 
 if st.session_state.page == "Générateur":
@@ -1431,22 +1346,23 @@ if st.session_state.page == "Générateur":
 
     st.divider()
 
-    if st.button("✨ Générer mon image", use_container_width=True):
+    if st.button(
+        "✨ Générer mon image",
+        use_container_width=True
+    ):
 
         if not description.strip():
-
             st.warning("Écris d'abord une description !")
 
         else:
-
             try:
-
                 account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
                 api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
                 url = (
-                    f"https://api.cloudflare.com/client/v4/accounts/"
-                    f"{account_id}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+                    "https://api.cloudflare.com/client/v4/accounts/"
+                    f"{account_id}/ai/run/"
+                    "@cf/black-forest-labs/flux-1-schnell"
                 )
 
                 headers = {
@@ -1465,8 +1381,9 @@ if st.session_state.page == "Générateur":
                     "steps": 4
                 }
 
-                with st.spinner("🎨 Ton image est en cours de création..."):
-
+                with st.spinner(
+                    "🎨 Ton image est en cours de création..."
+                ):
                     response = requests.post(
                         url,
                         headers=headers,
@@ -1475,21 +1392,23 @@ if st.session_state.page == "Générateur":
                     )
 
                 if not response.ok:
-
-                    st.error("Cloudflare a rencontré une erreur :")
-                    st.code(response.text)
+                    st.error(
+                        f"Cloudflare a rencontré une erreur HTTP "
+                        f"{response.status_code}."
+                    )
+                    st.code(response.text[:2000])
 
                 else:
-
                     resultat = response.json()
 
-                    if (
-                        resultat.get("success")
-                        and isinstance(resultat.get("result"), dict)
-                        and resultat["result"].get("image")
-                    ):
+                    image_base64 = (
+                        resultat.get("result", {}).get("image")
+                        if isinstance(resultat.get("result"), dict)
+                        else None
+                    )
 
-                        image_base64 = resultat["result"]["image"]
+                    if resultat.get("success") and image_base64:
+
                         image_bytes = base64.b64decode(image_base64)
 
                         st.session_state.galerie_images.append({
@@ -1502,7 +1421,8 @@ if st.session_state.page == "Générateur":
                         })
 
                         st.success(
-                            "Ton image est prête et enregistrée dans ta galerie ! 🎉"
+                            "Ton image est prête et enregistrée "
+                            "dans ta galerie ! 🎉"
                         )
 
                         st.image(
@@ -1520,22 +1440,21 @@ if st.session_state.page == "Générateur":
                         )
 
                     else:
-
                         st.error("La génération n'a pas abouti.")
-                        st.code(str(resultat.get("errors", resultat)))
+                        st.code(str(resultat.get("errors", resultat))[:2000])
 
             except KeyError as erreur:
-
                 st.error(f"Secret Cloudflare introuvable : {erreur}")
 
             except Exception as erreur:
-
                 st.error("Une erreur est survenue :")
-                st.code(f"{type(erreur).__name__}: {erreur}")
+                st.code(
+                    f"{type(erreur).__name__}: {erreur}"
+                )
 
 
 # ============================================================
-# 19. CALCULATRICE
+# 21. CALCULATRICE
 # ============================================================
 
 if st.session_state.page == "Calculatrice":
@@ -1550,7 +1469,6 @@ if st.session_state.page == "Calculatrice":
     if st.button("Calculer 🔢"):
 
         try:
-
             if not expression.strip():
                 raise ValueError("Entre un calcul.")
 
@@ -1562,11 +1480,13 @@ if st.session_state.page == "Calculatrice":
             st.error("Impossible de diviser par zéro.")
 
         except Exception:
-            st.error("Calcul invalide ou opération non autorisée.")
+            st.error(
+                "Calcul invalide ou opération non autorisée."
+            )
 
 
 # ============================================================
-# 20. GALERIE PERSONNELLE
+# 22. GALERIE PERSONNELLE
 # ============================================================
 
 if st.session_state.page == "Galerie":
@@ -1578,7 +1498,10 @@ if st.session_state.page == "Galerie":
         "💬 Mes conversations"
     ])
 
-    # Images
+    # --------------------------------------------------------
+    # MES IMAGES
+    # --------------------------------------------------------
+
     with onglet_images:
 
         st.subheader("🎨 Mes créations IA")
@@ -1586,7 +1509,8 @@ if st.session_state.page == "Galerie":
         if not st.session_state.galerie_images:
 
             st.info(
-                "Aucune image pour le moment. Génère ta première image ! 🎨"
+                "Aucune image pour le moment. "
+                "Génère ta première image ! 🎨"
             )
 
         else:
@@ -1612,9 +1536,14 @@ if st.session_state.page == "Galerie":
                         element["description"]
                     )
 
-                    st.write("**Style :**", element["style"])
+                    st.write(
+                        "**Style :**",
+                        element["style"]
+                    )
 
-                    st.caption("Créée le " + element["date"])
+                    st.caption(
+                        "Créée le " + element["date"]
+                    )
 
                     st.download_button(
                         "📥 Télécharger",
@@ -1624,8 +1553,10 @@ if st.session_state.page == "Galerie":
                         key=f"galerie_download_{numero}"
                     )
 
+    # --------------------------------------------------------
+    # MES CONVERSATIONS
+    # --------------------------------------------------------
 
-    # Conversations
     with onglet_conversations:
 
         st.subheader("💬 Mon historique avec l'IA")
@@ -1633,10 +1564,13 @@ if st.session_state.page == "Galerie":
         if st.session_state.utilisateur is None:
 
             st.info(
-                "Connecte-toi à ton compte pour retrouver tes conversations sauvegardées."
+                "Connecte-toi à ton compte pour retrouver "
+                "tes conversations sauvegardées."
             )
 
-            for discussion in reversed(st.session_state.historique):
+            for discussion in reversed(
+                st.session_state.historique
+            ):
 
                 with st.container(border=True):
 
@@ -1649,7 +1583,6 @@ if st.session_state.page == "Galerie":
         else:
 
             try:
-
                 conversations = charger_conversations()
 
                 if not conversations:
@@ -1680,18 +1613,20 @@ if st.session_state.page == "Galerie":
 
             except Exception as erreur:
 
-                st.error("Impossible de charger ton historique.")
+                st.error(
+                    "Impossible de charger ton historique."
+                )
                 st.code(str(erreur))
-                
+
 # ============================================================
-# 21. MON COMPTE
+# 23. MON COMPTE
 # ============================================================
 
 if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
 
-    # Vérification de la connexion Supabase
+    # Vérification de Supabase
     if not supabase_disponible:
 
         st.error(
@@ -1699,18 +1634,35 @@ if st.session_state.page == "Compte":
             "Vérifie les secrets SUPABASE_URL et SUPABASE_KEY."
         )
 
+    # --------------------------------------------------------
     # UTILISATEUR CONNECTÉ
-    elif st.session_state.utilisateur:
+    # --------------------------------------------------------
 
-        st.success(
-            f"Connecté avec : {st.session_state.utilisateur.email}"
+    elif st.session_state.utilisateur is not None:
+
+        email_utilisateur = getattr(
+            st.session_state.utilisateur,
+            "email",
+            "Adresse inconnue"
         )
 
-        if st.button("🚪 Se déconnecter"):
+        st.success(
+            f"Connecté avec : {email_utilisateur}"
+        )
+
+        st.markdown("""
+        <div class="sa-account">
+            🌿 Bienvenue dans ton espace personnel !
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "🚪 Se déconnecter",
+            key="bouton_deconnexion"
+        ):
 
             try:
                 supabase.auth.sign_out()
-
             except Exception:
                 pass
 
@@ -1719,19 +1671,26 @@ if st.session_state.page == "Compte":
                     "sa_refresh_token",
                     key="deconnexion_cookie"
                 )
-
             except Exception:
                 pass
 
             st.session_state.utilisateur = None
+            st.session_state.historique = []
+
+            st.success("Tu es maintenant déconnecté.")
+
             st.rerun()
 
+    # --------------------------------------------------------
     # UTILISATEUR NON CONNECTÉ
+    # --------------------------------------------------------
+
     else:
 
         choix = st.radio(
             "Que souhaites-tu faire ?",
-            ["Créer un compte", "Se connecter"]
+            ["Créer un compte", "Se connecter"],
+            horizontal=True
         )
 
         # ----------------------------------------------------
@@ -1742,7 +1701,9 @@ if st.session_state.page == "Compte":
 
             with st.form("formulaire_inscription"):
 
-                email = st.text_input("📧 Adresse e-mail")
+                email = st.text_input(
+                    "📧 Adresse e-mail"
+                )
 
                 mot_de_passe = st.text_input(
                     "🔒 Mot de passe",
@@ -1755,48 +1716,54 @@ if st.session_state.page == "Compte":
                 )
 
                 inscription = st.form_submit_button(
-                    "Créer mon compte"
+                    "Créer mon compte",
+                    use_container_width=True
                 )
 
             if inscription:
 
                 if not email.strip() or not mot_de_passe:
-
                     st.warning("Remplis tous les champs.")
 
                 elif len(mot_de_passe) < 8:
-
                     st.warning(
-                        "Le mot de passe doit contenir au moins 8 caractères."
+                        "Le mot de passe doit contenir "
+                        "au moins 8 caractères."
                     )
 
                 elif mot_de_passe != confirmation:
-
-                    st.error("Les deux mots de passe sont différents.")
+                    st.error(
+                        "Les deux mots de passe sont différents."
+                    )
 
                 else:
 
                     try:
-
                         reponse = supabase.auth.sign_up({
                             "email": email.strip(),
                             "password": mot_de_passe
                         })
 
-                        if reponse.session:
+                        if reponse.session and reponse.user:
 
                             st.session_state.utilisateur = reponse.user
 
                             cookie_manager.set(
                                 "sa_refresh_token",
                                 reponse.session.refresh_token,
-                                expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                                expires_at=(
+                                    datetime.datetime.now()
+                                    + datetime.timedelta(days=7)
+                                ),
                                 secure=True,
                                 same_site="lax",
                                 key="inscription_cookie"
                             )
 
-                            st.success("Compte créé avec succès ! 🎉")
+                            st.success(
+                                "Compte créé avec succès ! 🎉"
+                            )
+
                             st.rerun()
 
                         else:
@@ -1808,8 +1775,11 @@ if st.session_state.page == "Compte":
 
                     except Exception as erreur:
 
-                        st.error("Impossible de créer le compte.")
-                        st.code(str(erreur))
+                        st.error(
+                            "Impossible de créer le compte."
+                        )
+
+                        st.caption(str(erreur)[:500])
 
         # ----------------------------------------------------
         # CONNEXION
@@ -1819,7 +1789,9 @@ if st.session_state.page == "Compte":
 
             with st.form("formulaire_connexion"):
 
-                email = st.text_input("📧 Adresse e-mail")
+                email = st.text_input(
+                    "📧 Adresse e-mail"
+                )
 
                 mot_de_passe = st.text_input(
                     "🔒 Mot de passe",
@@ -1827,39 +1799,64 @@ if st.session_state.page == "Compte":
                 )
 
                 connexion = st.form_submit_button(
-                    "Se connecter"
+                    "Se connecter",
+                    use_container_width=True
                 )
 
             if connexion:
 
-                try:
+                if not email.strip() or not mot_de_passe:
 
-                    reponse = supabase.auth.sign_in_with_password({
-                        "email": email.strip(),
-                        "password": mot_de_passe
-                    })
+                    st.warning(
+                        "Entre ton adresse e-mail et ton mot de passe."
+                    )
 
-                    st.session_state.utilisateur = reponse.user
+                else:
 
-                    if reponse.session:
+                    try:
+                        reponse = supabase.auth.sign_in_with_password({
+                            "email": email.strip(),
+                            "password": mot_de_passe
+                        })
+
+                        if not reponse.user or not reponse.session:
+                            raise RuntimeError(
+                                "La connexion n'a pas renvoyé de session."
+                            )
+
+                        st.session_state.utilisateur = reponse.user
 
                         cookie_manager.set(
                             "sa_refresh_token",
                             reponse.session.refresh_token,
-                            expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                            expires_at=(
+                                datetime.datetime.now()
+                                + datetime.timedelta(days=7)
+                            ),
                             secure=True,
                             same_site="lax",
-                            key="sauvegarder_session"
+                            key="connexion_cookie"
                         )
 
-                    st.success("Connexion réussie ! 🎉")
-                    st.rerun()
+                        st.success(
+                            "Connexion réussie ! 🎉"
+                        )
 
-                except Exception:
+                        st.rerun()
 
-                    st.error(
-                        "Adresse e-mail ou mot de passe incorrect."
-                    )
+                    except Exception:
+                        st.error(
+                            "Adresse e-mail ou mot de passe incorrect. "
+                            "Vérifie tes identifiants."
+                        )
 
 
+# ============================================================
+# FIN DU CODE SAINT-AVERTIN GPT
+# ============================================================
 
+st.markdown("""
+<div class="sa-footer">
+    🌿 SAINT-AVERTIN GPT · Merci d'avoir utilisé notre assistant
+</div>
+""", unsafe_allow_html=True)
