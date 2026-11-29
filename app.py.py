@@ -600,17 +600,44 @@ def calculer(expression):
 # LES cinq ONGLETS
 # ==========================================
 
-tab1,
-tab2,
-tab3,
-tab4, tab5
-= st.tabs([
-    "💬 Chatbot & Dictionnaire",
-    "🎨 Générateur d'images IA",
-    "🧮 Calculatrice",
-    "🖼️ Galerie d'images",
-    "👤 Mon compte"
-])
+# ==========================================
+# NAVIGATION SAINT-AVERTIN GPT
+# ==========================================
+
+if "page" not in st.session_state:
+    st.session_state.page = "Accueil"
+
+with st.sidebar:
+
+    st.markdown("""
+    <div style="text-align:center; padding:20px 5px;">
+        <h1 style="color:#72e6a1;">🌿 SAGPT</h1>
+        <p style="color:#9eafa3;">SAINT-AVERTIN GPT</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.divider()
+
+    st.markdown("### NAVIGATION")
+
+    pages = {
+        "🏠 Accueil": "Accueil",
+        "💬 Assistant IA": "Assistant IA",
+        "🎨 Générateur d'images": "Générateur",
+        "🧮 Calculatrice": "Calculatrice",
+        "🖼️ Galerie": "Galerie",
+        "👤 Mon compte": "Compte"
+    }
+
+    for nom, valeur in pages.items():
+
+        if st.button(
+            nom,
+            key="navigation_" + valeur,
+            use_container_width=True
+        ):
+            st.session_state.page = valeur
+            st.rerun()
 # ==========================================
 # MEMOIRE DE LA GALERIE D'IMAGES
 # ==========================================
@@ -622,7 +649,7 @@ if "galerie_images" not in st.session_state:
 # ONGLET 1 : CHATBOT
 # ==========================================
 
-with tab1:
+if st.session_state.page == "Assistant IA":
 
     st.header("💬 Discute avec mon IA")
 
@@ -802,8 +829,8 @@ with tab1:
 # ONGLET 2 : GENERATEUR D'IMAGES IA
 # ==========================================
 
-with tab2:
-
+if st.session_state.page == "Générateur":
+    
     st.header("🎨 Générateur d'images IA")
 
     st.write("Crée tes propres images grâce à l'intelligence artificielle !")
@@ -952,8 +979,8 @@ with tab2:
 # ONGLET 3 : CALCULATRICE
 # ==========================================
 
-with tab3:
-
+if st.session_state.page == "Calculatrice":
+    
     st.header("🧮 Ma calculatrice")
 
     expression = st.text_input(
@@ -981,7 +1008,7 @@ with tab3:
 # ONGLET 4 : GALERIE D'IMAGES
 # ==========================================
 
-with tab4:
+if st.session_state.page == "Galerie":
 
     st.header("🖼️ Ma galerie d'images")
 
@@ -1022,7 +1049,7 @@ with tab4:
 # ONGLET 5 : MON COMPTE
 # ==========================================
 
-with tab5:
+if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
 
