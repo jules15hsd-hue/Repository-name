@@ -442,6 +442,74 @@ def enregistrer_conversation(question, reponse):
     return True
 
 
+# ============================================================
+# GESTION DES PROFILS UTILISATEURS
+# ============================================================
+
+def charger_profil():
+
+    utilisateur = st.session_state.utilisateur
+
+    if utilisateur is None or not supabase_disponible:
+        return None
+
+    try:
+        resultat = (
+            supabase.table("profils")
+            .select("*")
+            .eq("user_id", utilisateur.id)
+            .execute()
+        )
+
+        if resultat.data:
+            return resultat.data[0]
+
+        # Création automatique du profil
+        nouveau_profil = {
+            "user_id": utilisateur.id,
+            "pseudo": utilisateur.email.split("@")[0],
+            "avatar_url": None
+        }
+
+        creation = (
+            supabase.table("profils")
+            .insert(nouveau_profil)
+            .execute()
+        )
+
+        return creation.data[0] if creation.data else nouveau_profil
+
+    except Exception as erreur:
+        st.error("Impossible de charger ton profil.")
+        st.caption(str(erreur)[:300])
+        return None
+
+
+def sauvegarder_profil(pseudo, avatar_url=None):
+
+    utilisateur = st.session_state.utilisateur
+
+    if utilisateur is None or not supabase_disponible:
+        return False
+
+    try:
+        donnees = {
+            "user_id": utilisateur.id,
+            "pseudo": pseudo.strip(),
+            "avatar_url": avatar_url
+        }
+
+        supabase.table("profils").upsert(
+            donnees
+        ).execute()
+
+        return True
+
+    except Exception as erreur:
+        st.error("Impossible de sauvegarder ton profil.")
+        st.caption(str(erreur)[:300])
+        return False
+
 def charger_conversations():
     utilisateur = st.session_state.utilisateur
 
