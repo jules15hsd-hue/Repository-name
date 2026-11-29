@@ -2300,10 +2300,84 @@ if st.session_state.page == "Galerie":
 
     st.header("🖼️ Mon espace personnel")
 
-    onglet_images, onglet_conversations = st.tabs([
-        "🖼️ Mes images",
-        "💬 Mes conversations"
-    ])
+   onglet_profil, onglet_images, onglet_conversations, onglet_parametres = st.tabs([
+    "👤 Mon profil",
+    "🖼️ Mes images",
+    "💬 Mes conversations",
+    "⚙️ Paramètres"
+])
+
+    # --------------------------------------------------------
+    # MON PROFIL
+    # --------------------------------------------------------
+
+    with onglet_profil:
+
+        st.subheader("👤 Mon profil personnel")
+
+        profil = charger_profil()
+
+        if profil is None:
+            st.warning("Impossible de charger ton profil.")
+
+        else:
+
+            st.success("Ton espace personnel est actif ! 🌿")
+
+            pseudo_actuel = profil.get(
+                "pseudo",
+                "Utilisateur"
+            )
+
+            avatar_actuel = profil.get("avatar_url")
+
+            st.markdown("### ✨ Personnalisation")
+
+            with st.form("formulaire_profil"):
+
+                nouveau_pseudo = st.text_input(
+                    "Ton pseudo",
+                    value=pseudo_actuel,
+                    max_chars=30
+                )
+
+                st.caption(
+                    "Ton pseudo sera affiché dans Saint-Avertin GPT."
+                )
+
+                sauvegarder = st.form_submit_button(
+                    "💾 Enregistrer mon profil",
+                    use_container_width=True
+                )
+
+            if sauvegarder:
+
+                if not nouveau_pseudo.strip():
+
+                    st.warning("Choisis un pseudo.")
+
+                elif sauvegarder_profil(
+                    nouveau_pseudo,
+                    avatar_actuel
+                ):
+
+                    st.success("Profil mis à jour ! 🎉")
+                    st.rerun()
+
+            st.divider()
+
+            st.markdown("### 📧 Informations du compte")
+
+            st.write(
+                "Adresse e-mail :",
+                st.session_state.utilisateur.email
+            )
+
+            st.write(
+                "Pseudo actuel :",
+                pseudo_actuel
+            )
+
 
     # --------------------------------------------------------
     # MES IMAGES
