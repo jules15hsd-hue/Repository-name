@@ -1336,7 +1336,7 @@ if st.session_state.page == "Assistant IA":
 
             # 2. Réponses apprises manuellement
             if reponse is None and not recherche_web:
-                reponse = chercher_dans_ cerveau(message)
+                reponse = chercher_dans_cerveau(message)
 
             # 3. Recherche dans le dictionnaire
             if reponse is None and not recherche_web:
