@@ -824,37 +824,41 @@ def appeler_cloudflare_ia(question):
             f"{response.text[:1000]}"
         )
 
-    resultat = response.json()
+       resultat = response.json()
 
     if not resultat.get("success", True):
         raise RuntimeError(
             str(resultat.get("errors", "Erreur Workers AI"))
         )
 
-        contenu = resultat.get("result") or {}
+    # Récupération du résultat Cloudflare
+    contenu = resultat.get("result") or resultat
 
+    # DEBUG : afficher la réponse reçue
     st.write("🔍 DEBUG CLOUDFLARE :")
     st.json(contenu.get("choices", []))
 
-        # Récupérer la réponse du modèle
-    reponse_ia = contenu.get("response")
+    reponse_ia = None
 
-    if not reponse_ia:
-        reponse_ia = contenu.get("generated_text")
+    # Format OpenAI
+    choices = contenu.get("choices", [])
 
-    if not reponse_ia and contenu.get("choices"):
-        choix = contenu["choices"][0]
-        message_ia = choix.get("message", {})
+    if choices:
+        choix = choices[0]
+        message = choix.get("message", {})
 
-        if isinstance(message_ia, dict):
-            reponse_ia = message_ia.get("content")
+        if isinstance(message, dict):
+            reponse_ia = message.get("content")
 
         if not reponse_ia:
             reponse_ia = choix.get("text")
 
-        if not reponse_ia:
-            delta = choix.get("delta", {})
-            reponse_ia = delta.get("content") if isinstance(delta, dict) else None
+    # Autres formats possibles
+    if not reponse_ia:
+        reponse_ia = contenu.get("response")
+
+    if not reponse_ia:
+        reponse_ia = contenu.get("generated_text")
 
     if not isinstance(reponse_ia, str) or not reponse_ia.strip():
         raise RuntimeError(
