@@ -12,6 +12,96 @@ from html import unescape
 from sklearn.tree import DecisionTreeClassifier
 from supabase import create_client
 # ==========================================
+# DESIGN SAINT-AVERTIN GPT
+# ==========================================
+
+st.markdown("""
+<style>
+
+/* Fond général */
+.stApp {
+    background: linear-gradient(135deg, #080d0a, #111b15);
+    color: #f0f5f1;
+}
+
+/* Zone principale */
+.block-container {
+    max-width: 1200px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Titres */
+h1, h2, h3 {
+    color: #72e6a1 !important;
+    font-weight: 700 !important;
+}
+
+/* Onglets */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 10px;
+    border-bottom: 1px solid #294536;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background-color: #17231b;
+    border-radius: 12px 12px 0 0;
+    color: #d6e5db;
+    padding: 12px 18px;
+}
+
+.stTabs [aria-selected="true"] {
+    background-color: #204c32 !important;
+    color: #ffffff !important;
+}
+
+/* Boutons */
+.stButton > button {
+    background: linear-gradient(135deg, #237c49, #39b86b);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.stButton > button:hover {
+    background: #49d17e;
+    color: #07130b;
+    border: none;
+    transform: translateY(-2px);
+}
+
+/* Champs de saisie */
+.stTextInput input,
+.stTextArea textarea {
+    background-color: #17231b;
+    color: white;
+    border-radius: 10px;
+    border: 1px solid #365a43;
+}
+
+/* Cartes et conteneurs */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #141f18;
+    border: 1px solid #294536;
+    border-radius: 16px;
+}
+
+/* Messages */
+div[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* Séparateurs */
+hr {
+    border-color: #294536;
+}
+
+</style>
+""", unsafe_allow_html=True)
+# ==========================================
 # CONNEXION A SUPABASE
 # ==========================================
 
