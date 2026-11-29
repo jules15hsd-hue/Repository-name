@@ -1,18 +1,28 @@
-import base64
+# ============================================================
+# IMPORTS
+# ============================================================
+
+# Bibliothèques Python standard
 import ast
-import operator
-import json
-import re
+import base64
 import datetime
 import difflib
-from urllib.parse import quote
+import json
+import operator
+import re
+import time
+
 from html import unescape
-from ddgs import DDGS
+from urllib.parse import quote
+
+
+# Bibliothèques externes
+import extra_streamlit_components as stx
 import requests
 import streamlit as st
-import extra_streamlit_components as stx
-from supabase import create_client
 
+from ddgs import DDGS
+from supabase import create_client
 # ============================================================
 # RECHERCHE INTERNET
 # ============================================================
@@ -358,17 +368,26 @@ except Exception as erreur:
 # 5. GESTION DES COOKIES ET RESTAURATION DE CONNEXION
 # ============================================================
 
+
+# ============================================================
+# RESTAURATION DE LA SESSION UTILISATEUR
+# ============================================================
+
+# Gestionnaire de cookies monté avant les pages
 cookie_manager = stx.CookieManager(key="sa_cookie_manager")
 
+# Lecture des cookies reçus lors de la connexion au site
 try:
-    cookies = cookie_manager.get_all() or {}
+    cookies = dict(st.context.cookies)
 except Exception:
-    cookies = {}
+    cookies = cookie_manager.cookies or {}
 
 if supabase_disponible and st.session_state.utilisateur is None:
+
     refresh_token = cookies.get("sa_refresh_token")
 
     if refresh_token:
+
         try:
             resultat_session = supabase.auth.refresh_session(
                 refresh_token
@@ -378,6 +397,7 @@ if supabase_disponible and st.session_state.utilisateur is None:
             utilisateur = resultat_session.user
 
             if session and utilisateur:
+
                 st.session_state.utilisateur = utilisateur
 
                 cookie_manager.set(
@@ -387,6 +407,7 @@ if supabase_disponible and st.session_state.utilisateur is None:
                         datetime.datetime.now()
                         + datetime.timedelta(days=7)
                     ),
+                    path="/",
                     secure=True,
                     same_site="lax",
                     key="restaurer_session"
@@ -2336,6 +2357,7 @@ if st.session_state.page == "Galerie":
                 )
                 st.code(str(erreur))
 
+
 # ============================================================
 # 23. MON COMPTE
 # ============================================================
@@ -2344,7 +2366,10 @@ if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
 
-    # Vérification de Supabase
+    # --------------------------------------------------------
+    # VÉRIFICATION DE SUPABASE
+    # --------------------------------------------------------
+
     if not supabase_disponible:
 
         st.error(
@@ -2365,25 +2390,40 @@ if st.session_state.page == "Compte":
         )
 
         st.success(
-            f"Connecté avec : {email_utilisateur}"
+            f"✅ Connecté avec : {email_utilisateur}"
         )
 
         st.markdown("""
         <div class="sa-account">
             🌿 Bienvenue dans ton espace personnel !
+            <br>
+            <span style="color:#62f5a1;">
+                Ton compte Saint-Avertin GPT est actif.
+            </span>
         </div>
         """, unsafe_allow_html=True)
 
+        st.divider()
+
+        st.markdown("### 🔐 Gestion de ton compte")
+
+        st.write(
+            "Tu es actuellement connecté à ton espace personnel."
+        )
+
         if st.button(
             "🚪 Se déconnecter",
-            key="bouton_deconnexion"
+            key="bouton_deconnexion",
+            use_container_width=True
         ):
 
+            # Déconnexion Supabase
             try:
                 supabase.auth.sign_out()
             except Exception:
                 pass
 
+            # Suppression du cookie
             try:
                 cookie_manager.delete(
                     "sa_refresh_token",
@@ -2392,6 +2432,11 @@ if st.session_state.page == "Compte":
             except Exception:
                 pass
 
+            # Attendre la suppression effective du cookie
+            with st.spinner("🔐 Déconnexion en cours..."):
+                time.sleep(1.5)
+
+            # Nettoyage de la session locale
             st.session_state.utilisateur = None
             st.session_state.historique = []
 
@@ -2405,10 +2450,21 @@ if st.session_state.page == "Compte":
 
     else:
 
+        st.markdown("""
+        <div class="sa-account">
+            🌿 Bienvenue sur Saint-Avertin GPT !
+            <br>
+            <span style="color:#62f5a1;">
+                Connecte-toi ou crée ton compte personnel.
+            </span>
+        </div>
+        """, unsafe_allow_html=True)
+
         choix = st.radio(
             "Que souhaites-tu faire ?",
             ["Créer un compte", "Se connecter"],
-            horizontal=True
+            horizontal=True,
+            key="choix_authentification"
         )
 
         # ----------------------------------------------------
@@ -2434,22 +2490,27 @@ if st.session_state.page == "Compte":
                 )
 
                 inscription = st.form_submit_button(
-                    "Créer mon compte",
+                    "Créer mon compte 🎉",
                     use_container_width=True
                 )
 
             if inscription:
 
-                if not email.strip() or not mot_de_passe:
-                    st.warning("Remplis tous les champs.")
+                if not email.strip() or not mot_de_passe or not confirmation:
+
+                    st.warning(
+                        "Remplis tous les champs."
+                    )
 
                 elif len(mot_de_passe) < 8:
+
                     st.warning(
                         "Le mot de passe doit contenir "
                         "au moins 8 caractères."
                     )
 
                 elif mot_de_passe != confirmation:
+
                     st.error(
                         "Les deux mots de passe sont différents."
                     )
@@ -2457,6 +2518,7 @@ if st.session_state.page == "Compte":
                 else:
 
                     try:
+
                         reponse = supabase.auth.sign_up({
                             "email": email.strip(),
                             "password": mot_de_passe
@@ -2464,11 +2526,14 @@ if st.session_state.page == "Compte":
 
                         if reponse.session and reponse.user:
 
+                            # Enregistrer l'utilisateur
                             st.session_state.utilisateur = reponse.user
 
+                            # Enregistrer le jeton de renouvellement
                             cookie_manager.set(
                                 "sa_refresh_token",
                                 reponse.session.refresh_token,
+                                path="/",
                                 expires_at=(
                                     datetime.datetime.now()
                                     + datetime.timedelta(days=7)
@@ -2477,6 +2542,12 @@ if st.session_state.page == "Compte":
                                 same_site="lax",
                                 key="inscription_cookie"
                             )
+
+                            # Laisser le navigateur enregistrer le cookie
+                            with st.spinner(
+                                "🔐 Préparation de ton espace personnel..."
+                            ):
+                                time.sleep(1.5)
 
                             st.success(
                                 "Compte créé avec succès ! 🎉"
@@ -2517,7 +2588,7 @@ if st.session_state.page == "Compte":
                 )
 
                 connexion = st.form_submit_button(
-                    "Se connecter",
+                    "Se connecter 🚀",
                     use_container_width=True
                 )
 
@@ -2532,21 +2603,32 @@ if st.session_state.page == "Compte":
                 else:
 
                     try:
+
                         reponse = supabase.auth.sign_in_with_password({
                             "email": email.strip(),
                             "password": mot_de_passe
                         })
 
                         if not reponse.user or not reponse.session:
+
                             raise RuntimeError(
                                 "La connexion n'a pas renvoyé de session."
                             )
 
+                        if not reponse.session.refresh_token:
+
+                            raise RuntimeError(
+                                "Le jeton de renouvellement est absent."
+                            )
+
+                        # Enregistrer l'utilisateur dans Streamlit
                         st.session_state.utilisateur = reponse.user
 
+                        # Enregistrer le jeton dans le navigateur
                         cookie_manager.set(
                             "sa_refresh_token",
                             reponse.session.refresh_token,
+                            path="/",
                             expires_at=(
                                 datetime.datetime.now()
                                 + datetime.timedelta(days=7)
@@ -2556,17 +2638,25 @@ if st.session_state.page == "Compte":
                             key="connexion_cookie"
                         )
 
+                        # Attendre la fin de l'écriture du cookie
+                        with st.spinner(
+                            "🔐 Mémorisation de ta connexion..."
+                        ):
+                            time.sleep(1.5)
+
                         st.success(
                             "Connexion réussie ! 🎉"
                         )
 
                         st.rerun()
 
-                    except Exception:
+                    except Exception as erreur:
+
                         st.error(
-                            "Adresse e-mail ou mot de passe incorrect. "
-                            "Vérifie tes identifiants."
+                            "Impossible de se connecter."
                         )
+
+                        st.caption(str(erreur)[:500])
 
 
 # ============================================================
