@@ -654,6 +654,34 @@ def calculer(expression):
 
 if "page" not in st.session_state:
     st.session_state.page = "Accueil"
+    # ==========================================
+# IMAGE DE FOND
+# ==========================================
+
+try:
+    with open("fond.jpg", "rb") as fichier:
+        fond_base64 = base64.b64encode(fichier.read()).decode("utf-8")
+
+    st.markdown(f"""
+    <style>
+    .stApp {{
+        background:
+            linear-gradient(
+                rgba(3, 12, 7, 0.78),
+                rgba(3, 12, 7, 0.88)
+            ),
+            url("data:image/jpeg;base64,{fond_base64}");
+
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        background-repeat: no-repeat;
+    }}
+    </style>
+    """, unsafe_allow_html=True)
+
+except FileNotFoundError:
+    st.warning("Image de fond introuvable.")
 
 st.markdown("""
 <style>
