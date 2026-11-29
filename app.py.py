@@ -1448,26 +1448,18 @@ if st.session_state.page == "Galerie":
 
                     for discussion in conversations:
 
-                        with st.container(border=True):
+                        
+for discussion in conversations:
+    with st.container(border=True):
+        st.caption(
+            "📅 " + str(discussion["created_at"])
+        )
 
-                            
-st.caption(
-    "📅 " + str(discussion["created_at"])
-)
+        st.markdown("**🙋 Toi :**")
+        st.write(discussion["question"])
 
-st.markdown("**🙋 Toi :**")
-st.write(discussion["question"])
-
-st.markdown("**🤖 Saint-Avertin GPT :**")
-st.markdown(discussion["reponse"])
-
-
-            except Exception as erreur:
-
-                st.error(
-                    "Impossible de charger ton historique."
-                )
-                st.code(str(erreur))
+        st.markdown("**🤖 Saint-Avertin GPT :**")
+        st.markdown(discussion["reponse"])
 
                 
 # ==========================================
