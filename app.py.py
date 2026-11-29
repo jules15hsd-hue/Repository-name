@@ -7,7 +7,7 @@ import datetime
 import difflib
 from urllib.parse import quote
 from html import unescape
-
+from ddgs import DDGS
 import requests
 import streamlit as st
 import extra_streamlit_components as stx
