@@ -600,7 +600,11 @@ def calculer(expression):
 # LES cinq ONGLETS
 # ==========================================
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1,
+tab2,
+tab3,
+tab4, tab5
+= st.tabs([
     "💬 Chatbot & Dictionnaire",
     "🎨 Générateur d'images IA",
     "🧮 Calculatrice",
