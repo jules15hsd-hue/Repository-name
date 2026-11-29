@@ -816,8 +816,8 @@ def appeler_cloudflare_ia(question):
 
     donnees = {
         "messages": messages,
-        "max_completion_tokens": 700,
-        "temperature": 0.6
+        "max_completion_tokens": 4096,
+        "temperature": 0.7
     }
 
     response = requests.post(
