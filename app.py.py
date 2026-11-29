@@ -1245,11 +1245,12 @@ if st.session_state.page == "Accueil":
     """, unsafe_allow_html=True)
 
     cartes = [
-        ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
-        ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
-        ("🧮", "Calculatrice", "Effectuez vos calculs rapidement.", "Calculatrice"),
-        ("🖼️", "Galerie", "Retrouvez vos créations.", "Galerie")
-    ]
+       [
+    ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
+    ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
+    ("🎓", "Espace Révisions", "Apprenez et progressez du collège au doctorat.", "Révisions"),
+    ("🖼️", "Galerie", "Retrouvez vos créations.", "Galerie")
+]
 
     colonnes = st.columns(4, gap="medium")
 
@@ -1687,37 +1688,476 @@ if st.session_state.page == "Générateur":
                 )
 
 
+
 # ============================================================
-# 21. CALCULATRICE
+# 21. ESPACE RÉVISIONS INTELLIGENT
 # ============================================================
 
-if st.session_state.page == "Calculatrice":
+if st.session_state.page == "Révisions":
 
-    st.header("🧮 Ma calculatrice")
-
-    expression = st.text_input(
-        "Entre ton calcul :",
-        placeholder="Exemple : (25 + 15) * 2"
+    st.header("🎓 Espace Révisions")
+    st.caption(
+        "Apprends, entraîne-toi et progresse avec Saint-Avertin GPT."
     )
 
-    if st.button("Calculer 🔢"):
+    # --------------------------------------------------------
+    # 1. NIVEAUX D'ÉTUDES
+    # --------------------------------------------------------
 
-        try:
-            if not expression.strip():
-                raise ValueError("Entre un calcul.")
+    niveaux_etudes = {
 
-            resultat = calculer(expression)
+        "🏫 Collège": [
+            "6e",
+            "5e",
+            "4e",
+            "3e"
+        ],
 
-            st.success(f"Résultat : {resultat}")
+        "🎒 Lycée": [
+            "Seconde générale et technologique",
+            "Première générale",
+            "Terminale générale",
+            "Première technologique",
+            "Terminale technologique",
+            "CAP",
+            "Bac professionnel - Première année",
+            "Bac professionnel - Terminale"
+        ],
 
-        except ZeroDivisionError:
-            st.error("Impossible de diviser par zéro.")
+        "🎓 Études supérieures": [
+            "BTS - 1re année",
+            "BTS - 2e année",
+            "BUT - 1re année",
+            "BUT - 2e année",
+            "BUT - 3e année",
+            "Classe préparatoire - 1re année",
+            "Classe préparatoire - 2e année",
+            "Licence 1",
+            "Licence 2",
+            "Licence 3",
+            "École spécialisée"
+        ],
 
-        except Exception:
-            st.error(
-                "Calcul invalide ou opération non autorisée."
+        "📖 Master": [
+            "Master 1 (M1)",
+            "Master 2 (M2)",
+            "Cycle ingénieur",
+            "École de commerce - niveau master",
+            "Autre formation Bac+4 ou Bac+5"
+        ],
+
+        "🔬 Doctorat et recherche": [
+            "Doctorat - 1re année",
+            "Doctorat - 2e année",
+            "Doctorat - 3e année",
+            "Postdoctorat",
+            "Recherche scientifique",
+            "Formation continue avancée"
+        ]
+    }
+
+    matieres_par_niveau = {
+
+        "🏫 Collège": [
+            "Mathématiques",
+            "Français",
+            "Histoire-géographie",
+            "Enseignement moral et civique",
+            "Physique-chimie",
+            "SVT",
+            "Technologie",
+            "Anglais",
+            "Espagnol",
+            "Arts plastiques",
+            "Autre matière"
+        ],
+
+        "🎒 Lycée": [
+            "Mathématiques",
+            "Français",
+            "Philosophie",
+            "Histoire-géographie",
+            "Physique-chimie",
+            "SVT",
+            "Sciences économiques et sociales",
+            "Numérique et sciences informatiques",
+            "HGGSP",
+            "Langues vivantes",
+            "Économie et gestion",
+            "Droit",
+            "Matières professionnelles",
+            "Autre matière"
+        ],
+
+        "🎓 Études supérieures": [
+            "Mathématiques",
+            "Informatique",
+            "Droit",
+            "Économie",
+            "Gestion et comptabilité",
+            "Sciences",
+            "Biologie",
+            "Médecine et santé",
+            "Ingénierie",
+            "Littérature",
+            "Langues",
+            "Histoire",
+            "Sciences humaines et sociales",
+            "Autre discipline"
+        ],
+
+        "📖 Master": [
+            "Droit",
+            "Économie",
+            "Finance",
+            "Management",
+            "Informatique",
+            "Intelligence artificielle",
+            "Ingénierie",
+            "Sciences",
+            "Biologie",
+            "Médecine et santé",
+            "Sciences humaines et sociales",
+            "Lettres et langues",
+            "Méthodologie de recherche",
+            "Autre discipline"
+        ],
+
+        "🔬 Doctorat et recherche": [
+            "Informatique et intelligence artificielle",
+            "Mathématiques",
+            "Physique",
+            "Chimie",
+            "Biologie",
+            "Médecine et santé",
+            "Ingénierie",
+            "Droit",
+            "Économie",
+            "Histoire",
+            "Philosophie",
+            "Sciences humaines et sociales",
+            "Littérature et langues",
+            "Méthodologie scientifique",
+            "Autre domaine de recherche"
+        ]
+    }
+
+    # --------------------------------------------------------
+    # 2. CHOIX DU PARCOURS
+    # --------------------------------------------------------
+
+    st.markdown("### 🏫 1. Choisis ton niveau d'études")
+
+    niveau = st.selectbox(
+        "Niveau scolaire ou universitaire",
+        list(niveaux_etudes.keys()),
+        key="revision_niveau"
+    )
+
+    classe = st.selectbox(
+        "Ta classe ou ta formation",
+        niveaux_etudes[niveau],
+        key=f"revision_classe_{niveau}"
+    )
+
+    matiere = st.selectbox(
+        "Quelle matière souhaites-tu travailler ?",
+        matieres_par_niveau[niveau],
+        key=f"revision_matiere_{niveau}"
+    )
+
+    # --------------------------------------------------------
+    # 3. CHOIX DE L'ACTIVITÉ
+    # --------------------------------------------------------
+
+    st.divider()
+
+    st.markdown("### 🧠 2. Que veux-tu faire ?")
+
+    activites = [
+        "📚 Fiche de révision",
+        "❓ Quiz de connaissances",
+        "✍️ Exercices progressifs",
+        "📝 Sujet type examen",
+        "🧠 Flashcards de mémorisation",
+        "💡 Comprendre une notion"
+    ]
+
+    activite = st.selectbox(
+        "Choisis ton activité",
+        activites,
+        key="revision_activite"
+    )
+
+    notion = st.text_input(
+        "Notion ou chapitre à travailler (facultatif)",
+        placeholder="Exemple : les fractions, la Révolution française...",
+        key="revision_notion"
+    )
+
+    # --------------------------------------------------------
+    # 4. CONSIGNES POUR CHAQUE ACTIVITÉ
+    # --------------------------------------------------------
+
+    consignes_activites = {
+
+        "📚 Fiche de révision": """
+        Crée une fiche de révision structurée avec :
+        - Un titre clair.
+        - Les notions essentielles.
+        - Les définitions importantes.
+        - Les méthodes à connaître.
+        - Des exemples expliqués.
+        - Les erreurs fréquentes.
+        - Un petit résumé final.
+        """,
+
+        "❓ Quiz de connaissances": """
+        Crée un quiz de 10 questions adaptées au niveau demandé.
+        Mélange QCM, questions courtes et questions de réflexion.
+        Classe les questions par difficulté croissante.
+        Ne donne PAS les réponses immédiatement.
+        Attends que l'élève propose ses réponses pour les corriger.
+        """,
+
+        "✍️ Exercices progressifs": """
+        Crée 5 exercices de difficulté croissante.
+        Donne des consignes précises.
+        Ne donne pas immédiatement les corrections.
+        Prépare-toi à corriger les réponses de l'élève ensuite.
+        """,
+
+        "📝 Sujet type examen": """
+        Crée un sujet d'entraînement adapté à la formation.
+        Précise la durée indicative, les consignes et le barème.
+        Propose plusieurs exercices ou parties.
+        Ne donne pas le corrigé immédiatement.
+        """,
+
+        "🧠 Flashcards de mémorisation": """
+        Crée 12 cartes de mémorisation.
+        Pour chaque carte, indique une question puis sa réponse.
+        Les réponses doivent être courtes, exactes et faciles à retenir.
+        """,
+
+        "💡 Comprendre une notion": """
+        Explique la notion étape par étape.
+        Commence par une explication simple.
+        Ajoute des exemples concrets.
+        Présente ensuite une explication plus approfondie.
+        Termine par trois questions pour vérifier la compréhension.
+        """
+    }
+
+    # --------------------------------------------------------
+    # 5. GÉNÉRATION PAR L'IA
+    # --------------------------------------------------------
+
+    st.divider()
+
+    if st.button(
+        "🚀 Créer mon activité",
+        key="revision_generer",
+        type="primary",
+        use_container_width=True
+    ):
+
+        if notion.strip():
+            sujet = notion.strip()
+        else:
+            sujet = (
+                "Choisis une notion importante de cette matière "
+                "et de ce niveau."
             )
 
+        prompt_revision = f"""
+        Tu es un professeur expérimenté et pédagogue.
+
+        Tu dois préparer une activité scolaire personnalisée.
+
+        NIVEAU : {niveau}
+        CLASSE OU FORMATION : {classe}
+        MATIÈRE : {matiere}
+        SUJET : {sujet}
+
+        ACTIVITÉ DEMANDÉE :
+        {activite}
+
+        CONSIGNES :
+        {consignes_activites[activite]}
+
+        Adapte précisément le vocabulaire et la difficulté.
+        Sois clair, organisé et pédagogique.
+        Ne prétends pas connaître un programme officiel précis
+        si tu ne l'as pas vérifié.
+        Ne fabrique aucune information.
+        Réponds en français.
+        """
+
+        try:
+
+            with st.spinner(
+                "🧠 Saint-Avertin GPT prépare ton activité..."
+            ):
+
+                resultat_revision = appeler_cloudflare_ia(
+                    prompt_revision
+                )
+
+            st.session_state.revision_resultat = resultat_revision
+
+            st.session_state.revision_contexte = (
+                f"{niveau} | {classe} | {matiere} | {activite}"
+            )
+
+            st.session_state.revision_correction = ""
+
+        except Exception as erreur:
+
+            st.error(
+                "Impossible de créer l'activité pour le moment."
+            )
+
+            st.caption(str(erreur)[:500])
+
+    # --------------------------------------------------------
+    # 6. AFFICHAGE DE L'ACTIVITÉ
+    # --------------------------------------------------------
+
+    if "revision_resultat" not in st.session_state:
+        st.session_state.revision_resultat = ""
+
+    if "revision_correction" not in st.session_state:
+        st.session_state.revision_correction = ""
+
+    if "revision_contexte" not in st.session_state:
+        st.session_state.revision_contexte = ""
+
+    if st.session_state.revision_resultat:
+
+        st.divider()
+
+        st.markdown("### 📖 Ton activité")
+
+        st.caption(
+            "Parcours : " + st.session_state.revision_contexte
+        )
+
+        st.markdown(
+            st.session_state.revision_resultat
+        )
+
+        # ----------------------------------------------------
+        # 7. CORRECTION PAR L'IA
+        # ----------------------------------------------------
+
+        st.divider()
+
+        st.markdown("### ✅ Faire corriger mon travail")
+
+        reponses_eleve = st.text_area(
+            "Écris tes réponses ou colle ton travail ici :",
+            placeholder=(
+                "Exemple :\n"
+                "1. Ma réponse...\n"
+                "2. Ma réponse...\n"
+                "3. Ma réponse..."
+            ),
+            height=180,
+            key="revision_reponses"
+        )
+
+        if st.button(
+            "✅ Corriger mes réponses",
+            key="revision_corriger",
+            use_container_width=True
+        ):
+
+            if not reponses_eleve.strip():
+
+                st.warning(
+                    "Écris tes réponses avant de demander une correction."
+                )
+
+            else:
+
+                prompt_correction = f"""
+                Tu es un professeur patient et exigeant.
+
+                Voici l'activité donnée à l'élève :
+
+                {st.session_state.revision_resultat[:10000]}
+
+                Voici les réponses de l'élève :
+
+                {reponses_eleve[:10000]}
+
+                Corrige son travail en tenant compte de son niveau.
+
+                Pour chaque réponse :
+                - Indique si elle est correcte, partiellement correcte
+                  ou incorrecte.
+                - Explique les erreurs.
+                - Donne la bonne réponse si nécessaire.
+                - Explique comment progresser.
+
+                Termine par un bilan général.
+                Donne une note indicative sur 20 uniquement
+                si les réponses permettent une évaluation pertinente.
+
+                Sois encourageant, précis et pédagogique.
+                Réponds en français.
+                """
+
+                try:
+
+                    with st.spinner(
+                        "🧠 L'IA corrige ton travail..."
+                    ):
+
+                        correction = appeler_cloudflare_ia(
+                            prompt_correction
+                        )
+
+                    st.session_state.revision_correction = correction
+
+                except Exception as erreur:
+
+                    st.error(
+                        "Une erreur est survenue pendant la correction."
+                    )
+
+                    st.caption(str(erreur)[:500])
+
+        # ----------------------------------------------------
+        # 8. AFFICHAGE DE LA CORRECTION
+        # ----------------------------------------------------
+
+        if st.session_state.revision_correction:
+
+            st.markdown("### 🏆 Résultat de ta correction")
+
+            st.markdown(
+                st.session_state.revision_correction
+            )
+
+    else:
+
+        st.info(
+            "Choisis ton niveau, ta matière et ton activité, "
+            "puis clique sur « Créer mon activité »."
+        )
+
+    # --------------------------------------------------------
+    # 9. CONSEIL
+    # --------------------------------------------------------
+
+    st.divider()
+
+    st.caption(
+        "💚 Saint-Avertin GPT t'accompagne dans tes apprentissages, "
+        "du collège à la recherche universitaire."
+    )
 
 # ============================================================
 # 22. GALERIE PERSONNELLE
