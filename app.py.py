@@ -710,7 +710,7 @@ with tab2:
             st.warning("Écris d'abord une description !")
 
         else:
-            try:
+                        try:
                 token = st.secrets["HF_TOKEN"]
 
                 client = InferenceClient(
@@ -739,9 +739,9 @@ with tab2:
             except KeyError:
                 st.error("Le token HF_TOKEN est introuvable dans les Secrets.")
 
-           except Exception as e:
-    st.error("Erreur détaillée lors de la génération :")
-    st.code(f"{type(e).__name__}: {e}")
+            except Exception as e:
+                st.error("Erreur détaillée lors de la génération :")
+                st.code(f"{type(e).__name__}: {e}")
                 
 
 # ==========================================
