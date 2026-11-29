@@ -293,6 +293,7 @@ initialiser_session()
 
 cookie_manager = stx.CookieManager(key="sa_cookie_manager")
 cookies = cookie_manager.get_all()
+
 # ============================================================
 # 4. CONNEXION SUPABASE
 # ============================================================
@@ -305,6 +306,7 @@ def creer_client_supabase():
     )
 
 
+# Création du client Supabase
 try:
 
     if "supabase_client" not in st.session_state:
@@ -314,7 +316,12 @@ try:
     supabase_disponible = True
 
 except Exception as erreur:
-    # ============================================================
+
+    supabase = None
+    supabase_disponible = False
+
+
+# ============================================================
 # RESTAURATION AUTOMATIQUE DE LA CONNEXION
 # ============================================================
 
@@ -343,15 +350,13 @@ if supabase_disponible and st.session_state.utilisateur is None:
                     key="sauvegarder_session"
                 )
 
-        except Exception:
+        except Exception as erreur:
 
             cookie_manager.delete(
                 "sa_refresh_token",
                 key="supprimer_session_invalide"
             )
 
-    supabase = None
-    supabase_disponible = False
 
 
 # ============================================================
