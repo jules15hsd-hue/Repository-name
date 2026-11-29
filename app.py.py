@@ -146,6 +146,15 @@ hr {
 
 </style>
 """, unsafe_allow_html=True)
+# ==========================================
+# BOUTON RETOUR À L'ACCUEIL
+# ==========================================
+
+if st.session_state.page != "Accueil":
+
+    if st.button("← Retour à l'accueil", key="bouton_retour"):
+        st.session_state.page = "Accueil"
+        st.rerun()
 
 # ==========================================
 # CONNEXION A SUPABASE
