@@ -2440,6 +2440,92 @@ if st.session_state.page == "Compte":
         )
 
         st.divider()
+                # --------------------------------------------------------
+        # 🎭 PERSONNALISATION DU PROFIL
+        # --------------------------------------------------------
+
+        profil = charger_profil()
+
+        if profil is not None:
+
+            st.markdown("### 🎨 Personnalise ton profil")
+
+            pseudo_actuel = profil.get("pseudo", "Utilisateur")
+            avatar_actuel = profil.get("avatar_url") or "🤖"
+
+            # Affichage de l'avatar actuel
+            if avatar_actuel.startswith("data:image"):
+                try:
+                    image_actuelle = base64.b64decode(
+                        avatar_actuel.split(",", 1)[1]
+                    )
+                    st.image(image_actuelle, width=120)
+                except Exception:
+                    st.write("🤖")
+            else:
+                st.title(avatar_actuel)
+
+            pseudo = st.text_input(
+                "Ton pseudo",
+                value=pseudo_actuel,
+                key="profil_pseudo"
+            )
+
+            avatars = [
+                "🤖", "😎", "🦊", "🐼", "🐸",
+                "🐯", "🐱", "👾", "🚀", "🎮",
+                "⚽", "🏀", "🦁", "🐺", "🐻"
+            ]
+
+            avatar_choisi = st.selectbox(
+                "Choisis ton avatar",
+                avatars,
+                index=avatars.index(avatar_actuel)
+                if avatar_actuel in avatars else 0,
+                key="profil_avatar"
+            )
+
+            photo = st.file_uploader(
+                "Ou importe ta propre photo",
+                type=["png", "jpg", "jpeg", "webp"],
+                key="profil_photo"
+            )
+
+            if photo is not None:
+                if len(photo.getvalue()) > 1_000_000:
+                    st.warning("Photo trop volumineuse. Maximum : 1 Mo.")
+                else:
+                    st.image(photo.getvalue(), width=150)
+
+            if st.button(
+                "💾 Enregistrer mon profil",
+                use_container_width=True,
+                key="enregistrer_profil"
+            ):
+
+                avatar_final = avatar_choisi
+
+                if photo is not None:
+                    if len(photo.getvalue()) <= 1_000_000:
+                        image_base64 = base64.b64encode(
+                            photo.getvalue()
+                        ).decode("utf-8")
+
+                        avatar_final = (
+                            f"data:{photo.type};base64,{image_base64}"
+                        )
+                    else:
+                        st.error("Ta photo dépasse 1 Mo.")
+                        st.stop()
+
+                if not pseudo.strip():
+                    st.warning("Choisis un pseudo.")
+                else:
+                    if sauvegarder_profil(pseudo, avatar_final):
+                        st.success("Profil enregistré ! 🎉")
+                        st.rerun()
+
+        st.divider()
 
         # ----------------------------------------------------
         # CRÉATION DES ONGLETS
