@@ -1244,7 +1244,7 @@ if st.session_state.page == "Accueil":
     </div>
     """, unsafe_allow_html=True)
 
-        cartes = [
+           cartes = [
         ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
         ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
         ("🎓", "Espace Révisions", "Apprenez et progressez du collège au doctorat.", "Révisions"),
