@@ -833,38 +833,27 @@ def appeler_cloudflare_ia(question):
 
     contenu = resultat.get("result") or {}
 
-    # Récupérer la réponse du modèle
+        # Récupérer la réponse du modèle
     reponse_ia = contenu.get("response")
 
     if not reponse_ia:
         reponse_ia = contenu.get("generated_text")
 
     if not reponse_ia and contenu.get("choices"):
+        choix = contenu["choices"][0]
+        message_ia = choix.get("message", {})
 
-    choix = contenu["choices"][0]
+        if isinstance(message_ia, dict):
+            reponse_ia = message_ia.get("content")
 
-    message_ia = choix.get("message", {})
+        if not reponse_ia:
+            reponse_ia = choix.get("text")
 
-    if isinstance(message_ia, dict):
-        reponse_ia = message_ia.get("content")
-
-    if not reponse_ia:
-        reponse_ia = choix.get("text")
-
-    if not reponse_ia:
-        reponse_ia = choix.get("delta", {}).get("content")
-
-    # Vérifier le format de la réponse
-    if isinstance(reponse_ia, list):
-
-        reponse_ia = " ".join(
-            element.get("text", "")
-            for element in reponse_ia
-            if isinstance(element, dict)
-        )
+        if not reponse_ia:
+            delta = choix.get("delta", {})
+            reponse_ia = delta.get("content") if isinstance(delta, dict) else None
 
     if not isinstance(reponse_ia, str) or not reponse_ia.strip():
-
         raise RuntimeError(
             "Réponse Cloudflare introuvable. "
             f"Champs reçus : {list(contenu.keys())}"
