@@ -841,10 +841,18 @@ def appeler_cloudflare_ia(question):
 
     if not reponse_ia and contenu.get("choices"):
 
-        choix = contenu["choices"][0]
-        message_ia = choix.get("message", {})
+    choix = contenu["choices"][0]
 
+    message_ia = choix.get("message", {})
+
+    if isinstance(message_ia, dict):
         reponse_ia = message_ia.get("content")
+
+    if not reponse_ia:
+        reponse_ia = choix.get("text")
+
+    if not reponse_ia:
+        reponse_ia = choix.get("delta", {}).get("content")
 
     # Vérifier le format de la réponse
     if isinstance(reponse_ia, list):
