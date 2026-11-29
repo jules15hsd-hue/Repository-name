@@ -8,9 +8,9 @@ import datetime
 import difflib
 from urllib.parse import quote
 from html import unescape
-
 import requests
 import streamlit as st
+import extra_streamlit_components as stx
 from supabase import create_client
 
 
@@ -287,7 +287,15 @@ def initialiser_session():
 
 
 initialiser_session()
+# ============================================================
+# GESTION DES COOKIES
+# ============================================================
 
+@st.cache_resource
+def obtenir_gestionnaire_cookies():
+    return stx.CookieManager()
+
+cookie_manager = obtenir_gestionnaire_cookies()
 # ============================================================
 # 4. CONNEXION SUPABASE
 # ============================================================
