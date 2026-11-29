@@ -810,9 +810,17 @@ with tab2:
 
                         image_base64 = resultat["result"]["image"]
 
-                        image_bytes = base64.b64decode(image_base64)
+image_bytes = base64.b64decode(image_base64)
 
-                        st.success("Ton image est prête ! 🎉")
+# Enregistrer l'image dans la galerie
+st.session_state.galerie_images.append({
+    "image": image_bytes,
+    "description": description.strip(),
+    "style": style,
+    "date": datetime.datetime.now().strftime("%d/%m/%Y à %H:%M")
+})
+
+st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
 
                         st.image(
                             image_bytes,
