@@ -647,8 +647,9 @@ def calculer(expression):
 # ==========================================
 
 
+
 # ==========================================
-# NAVIGATION PAR CARTES
+# SAINT-AVERTIN GPT - ACCUEIL FUTURISTE
 # ==========================================
 
 if "page" not in st.session_state:
@@ -656,92 +657,222 @@ if "page" not in st.session_state:
 
 st.markdown("""
 <style>
-.accueil-titre {
-    font-size: 38px;
-    font-weight: 850;
-    color: #62F5A1;
-    text-shadow: 0 0 18px #39e98466;
-    margin-bottom: 5px;
-}
-.accueil-sous-titre {
-    color: #91bda0;
-    font-size: 14px;
-    letter-spacing: 3px;
-    margin-bottom: 35px;
-}
-.carte-info {
-    background: linear-gradient(145deg, #14291c, #0b1710);
-    border: 1px solid #286d46;
+
+/* EN-TÊTE */
+.sa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    background: linear-gradient(110deg, #071b10, #123b25);
+    border: 1px solid #269653;
     border-radius: 18px;
-    padding: 22px;
-    min-height: 135px;
+    margin-bottom: 30px;
+    box-shadow: 0 0 22px #25e87922;
+}
+
+.sa-logo {
+    color: #63f5a1;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.sa-sub {
+    color: #a4cbb2;
+    font-size: 13px;
+}
+
+.sa-status {
+    color: #62f5a1;
+    border: 1px solid #35c979;
+    border-radius: 30px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* BANNIÈRE D'ACCUEIL */
+.sa-hero {
+    text-align: center;
+    padding: 42px 15px;
+    margin-bottom: 28px;
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 50% 100%, #176b3b66, transparent 65%),
+        linear-gradient(130deg, #0b2115, #102d1c);
+    border: 1px solid #247a49;
+}
+
+.sa-hero h1 {
+    color: #ffffff;
+    font-size: 38px;
+    font-weight: 900;
     margin-bottom: 10px;
 }
-.carte-info:hover {
-    border-color: #62F5A1;
-    box-shadow: 0 0 20px #39e98433;
+
+.sa-hero h1 span {
+    color: #50ed91;
+    text-shadow: 0 0 20px #35e87c88;
 }
-.carte-icone {
-    font-size: 30px;
-    margin-bottom: 10px;
+
+.sa-hero p {
+    color: #b6d9c2;
+    font-size: 16px;
 }
-.carte-titre {
-    color: #eafff0;
-    font-size: 19px;
-    font-weight: 750;
-}
-.carte-description {
-    color: #91bda0;
+
+.sa-hero-label {
+    color: #65f5a1;
+    font-weight: bold;
+    letter-spacing: 2px;
     font-size: 12px;
 }
+
+/* CARTES */
+.sa-card {
+    background: linear-gradient(145deg, #143523, #09170f);
+    border: 1px solid #27794a;
+    border-radius: 18px;
+    padding: 20px 10px;
+    text-align: center;
+    min-height: 205px;
+    box-shadow: 0 0 15px #1ce87812;
+}
+
+.sa-card:hover {
+    border-color: #62f5a1;
+    box-shadow: 0 0 22px #35e98455;
+}
+
+.sa-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.sa-card h3 {
+    color: #edfff3;
+    font-size: 17px;
+    margin: 5px 0;
+}
+
+.sa-card p {
+    color: #a5c9b2;
+    font-size: 12px;
+}
+
+/* BOUTONS DES CARTES */
+.stButton > button {
+    background: linear-gradient(120deg, #126b39, #19a956) !important;
+    color: white !important;
+    border: 1px solid #50ed91 !important;
+    border-radius: 12px !important;
+    font-weight: bold !important;
+    box-shadow: 0 0 12px #2ce77b33;
+}
+
+.stButton > button:hover {
+    background: #45e88b !important;
+    color: #06140b !important;
+    box-shadow: 0 0 22px #45e88b88;
+}
+
+/* BARRE COMPTE */
+.sa-account {
+    background: linear-gradient(100deg, #102c1c, #07170e);
+    border: 1px solid #36b96c;
+    border-radius: 50px;
+    padding: 18px 25px;
+    margin-top: 20px;
+    color: #eafff0;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.sa-footer {
+    text-align: center;
+    color: #82b997;
+    font-size: 12px;
+    margin-top: 25px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
+
 if st.session_state.page == "Accueil":
 
-    st.markdown(
-        '<div class="accueil-titre">🌿 SAINT-AVERTIN GPT</div>',
-        unsafe_allow_html=True
-    )
+    # EN-TÊTE
+    st.markdown("""
+    <div class="sa-header">
+        <div>
+            <div class="sa-logo">🌿 SAINT-AVERTIN GPT</div>
+            <div class="sa-sub">Votre assistant IA local et intelligent</div>
+        </div>
+        <div class="sa-status">● SYSTÈME EN LIGNE</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.markdown(
-        '<div class="accueil-sous-titre">'
-        'YOUR PERSONAL AI CONTROL CENTER'
-        '</div>',
-        unsafe_allow_html=True
-    )
+    # BIENVENUE
+    st.markdown("""
+    <div class="sa-hero">
+        <div class="sa-hero-label">BIENVENUE SUR VOTRE ESPACE</div>
+        <h1>SAINT-AVERTIN <span>GPT</span></h1>
+        <p>Explorez, créez, apprenez... avec une IA responsable 🌿</p>
+        <div class="sa-hero-label">QUE SOUHAITEZ-VOUS FAIRE ?</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.markdown("## Que souhaitez-vous faire ?")
-
+    # QUATRE CARTES
     cartes = [
-        ("💬", "Assistant IA", "Discute avec ton intelligence artificielle"),
-        ("🎨", "Générateur", "Crée des images grâce à l'IA"),
-        ("🧮", "Calculatrice", "Effectue tes calculs"),
-        ("🖼️", "Galerie", "Retrouve tes créations"),
-        ("👤", "Compte", "Gère ton compte personnel")
+        ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
+        ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
+        ("🧮", "Calculatrice", "Effectuez vos calculs rapidement.", "Calculatrice"),
+        ("🖼️", "Galerie", "Retrouvez toutes vos créations.", "Galerie")
     ]
 
-    colonnes = st.columns(2)
+    colonnes = st.columns(4, gap="medium")
 
-    for i, (icone, page, description) in enumerate(cartes):
+    for i, (icone, titre, description, page) in enumerate(cartes):
 
-        with colonnes[i % 2]:
+        with colonnes[i]:
 
             st.markdown(f"""
-            <div class="carte-info">
-                <div class="carte-icone">{icone}</div>
-                <div class="carte-titre">{page}</div>
-                <div class="carte-description">{description}</div>
+            <div class="sa-card">
+                <div class="sa-icon">{icone}</div>
+                <h3>{titre}</h3>
+                <p>{description}</p>
             </div>
             """, unsafe_allow_html=True)
 
             if st.button(
-                "OUVRIR →",
-                key="carte_" + page,
+                "ACCÉDER →",
+                key="nouvelle_carte_" + page,
                 use_container_width=True
             ):
                 st.session_state.page = page
                 st.rerun()
+
+    # BARRE MON COMPTE
+    st.markdown("""
+    <div class="sa-account">
+        👤 &nbsp; MON COMPTE
+        <span style="float:right;color:#62f5a1;">
+            ESPACE PERSONNEL
+        </span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if st.button("Accéder à mon compte →", key="accueil_compte"):
+        st.session_state.page = "Compte"
+        st.rerun()
+
+    # PIED DE PAGE
+    st.markdown("""
+    <div class="sa-footer">
+        SAINT-AVERTIN GPT · UNE IA AU SERVICE DE NOTRE COMMUNE
+    </div>
+    """, unsafe_allow_html=True)
+
 
 # ==========================================
 # MEMOIRE DE LA GALERIE D'IMAGES
