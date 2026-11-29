@@ -288,12 +288,10 @@ def initialiser_session():
 
 initialiser_session()
 
-
 # ============================================================
 # 4. CONNEXION SUPABASE
 # ============================================================
 
-@st.cache_resource
 def creer_client_supabase():
 
     return create_client(
@@ -303,10 +301,15 @@ def creer_client_supabase():
 
 
 try:
-    supabase = creer_client_supabase()
+
+    if "supabase_client" not in st.session_state:
+        st.session_state.supabase_client = creer_client_supabase()
+
+    supabase = st.session_state.supabase_client
     supabase_disponible = True
 
 except Exception as erreur:
+
     supabase = None
     supabase_disponible = False
 
