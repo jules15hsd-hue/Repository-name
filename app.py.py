@@ -12,6 +12,14 @@ from html import unescape
 from sklearn.tree import DecisionTreeClassifier
 from supabase import create_client
 # ==========================================
+# CONNEXION A SUPABASE
+# ==========================================
+
+supabase = create_client(
+    st.secrets["SUPABASE_URL"],
+    st.secrets["SUPABASE_KEY"]
+)
+# ==========================================
 # CONFIGURATION
 # ==========================================
 
