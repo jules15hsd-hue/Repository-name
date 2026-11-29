@@ -89,6 +89,7 @@ def entetes_github():
 # CHARGEMENT DU DICTIONNAIRE
 # ==========================================
 
+
 def charger_dictionnaire():
 
     url = url_github()
@@ -113,15 +114,26 @@ def charger_dictionnaire():
 
                 return json.loads(donnees)
 
-            if response.status_code == 404:
-                return {}
+            elif response.status_code == 404:
+                st.warning(
+                    "GitHub : fichier dictionnaire.json introuvable (404)."
+                )
 
-        except Exception:
-            st.warning("Erreur lors du chargement depuis GitHub.")
+            else:
+                st.warning(
+                    f"GitHub : erreur HTTP {response.status_code}. "
+                    f"{response.text[:300]}"
+                )
+
+        except Exception as erreur:
+            st.warning(
+                f"Erreur de chargement GitHub : {erreur}"
+            )
 
     try:
         with open(FICHIER_LOCAL, "r", encoding="utf-8") as fichier:
             return json.load(fichier)
+
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
