@@ -744,8 +744,12 @@ with tab2:
 
                         st.success("Ton image est prête ! 🎉")
                         if resultat.get("success") and resultat.get("result"):
+    if isinstance(resultat.get("result"), dict) and "image" in resultat["result"]:
     image_base64 = resultat["result"]["image"]
     image_bytes = base64.b64decode(image_base64)
+else:
+    st.error("Cloudflare n'a pas renvoyé d'image.")
+    st.code(str(resultat))
 
     st.success("Ton image est prête ! 🎉")
 
