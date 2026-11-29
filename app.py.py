@@ -837,8 +837,12 @@ def appeler_cloudflare_ia(question):
     contenu = resultat.get("result") or resultat
 
     # Récupérer la réponse
-    choices = contenu.get("choices", [])
-    reponse_ia = None
+   choices = contenu.get("choices", [])
+
+   st.write("🔍 CONTENU EXACT DE CHOICES :")
+   st.json(choices)
+
+   reponse_ia = None
 
     if choices:
         choix = choices[0]
