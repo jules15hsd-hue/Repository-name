@@ -1,4 +1,4 @@
-from huggingface_hub import InferenceClient
+import base64
 import streamlit as st
 import json
 import requests
@@ -7,11 +7,9 @@ import datetime
 import ast
 import operator
 import re
-import base64
 from urllib.parse import quote
 from html import unescape
 from sklearn.tree import DecisionTreeClassifier
-
 # ==========================================
 # CONFIGURATION
 # ==========================================
@@ -688,6 +686,7 @@ with tab1:
 # ONGLET 2 : MACHINE LEARNING
 # ==========================================
 
+
 with tab2:
     st.header("🎨 Générateur d'images IA")
 
@@ -706,31 +705,55 @@ with tab2:
 
         else:
             try:
-                token = st.secrets["HF_TOKEN"]
+                account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
+                api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
-                client = InferenceClient(
-                    provider="auto",
-                    api_key=token,
-                    timeout=120
+                url = (
+                    f"https://api.cloudflare.com/client/v4/accounts/"
+                    f"{account_id}/ai/run/@cf/black-forest-labs/flux-1-schnell"
                 )
 
-                with st.spinner("🎨 Création de ton image..."):
-                    image = client.text_to_image(
-                        prompt=description.strip(),
-                        model="black-forest-labs/FLUX.1-schnell",
-                        width=1024,
-                        height=1024
+                headers = {
+                    "Authorization": f"Bearer {api_token}",
+                    "Content-Type": "application/json"
+                }
+
+                donnees = {
+                    "prompt": description.strip(),
+                    "steps": 4
+                }
+
+                with st.spinner("🎨 Ton image est en cours de création..."):
+                    response = requests.post(
+                        url,
+                        headers=headers,
+                        json=donnees,
+                        timeout=180
                     )
 
-                st.success("Ton image est prête ! 🎉")
-                st.image(
-                    image,
-                    caption="Image créée par mon IA",
-                    use_container_width=True
-                )
+                if not response.ok:
+                    st.error("Cloudflare a rencontré une erreur :")
+                    st.code(response.text)
 
-            except KeyError:
-                st.error("Le token HF_TOKEN est introuvable dans les Secrets.")
+                else:
+                    resultat = response.json()
+
+                    if resultat.get("success") and resultat.get("result"):
+                        image_base64 = resultat["result"]["image"]
+                        image_bytes = base64.b64decode(image_base64)
+
+                        st.success("Ton image est prête ! 🎉")
+                        st.image(
+                            image_bytes,
+                            caption="Image créée par mon IA",
+                            use_container_width=True
+                        )
+                    else:
+                        st.error("La génération n'a pas abouti.")
+                        st.code(str(resultat.get("errors", resultat)))
+
+            except KeyError as e:
+                st.error(f"Secret Cloudflare introuvable : {e}")
 
             except Exception as e:
                 st.error("Erreur détaillée lors de la génération :")
