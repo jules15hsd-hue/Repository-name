@@ -701,14 +701,12 @@ with tab2:
 
     st.divider()
 
-    # DESCRIPTION DE L'IMAGE
     description = st.text_area(
         "✏️ Décris l'image que tu souhaites créer :",
         placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris...",
         height=120
     )
 
-    # CHOIX DU STYLE
     style = st.selectbox(
         "🎨 Choisis ton style artistique :",
         [
@@ -719,25 +717,20 @@ with tab2:
         ]
     )
 
-    # INSTRUCTIONS POUR CHAQUE STYLE
     styles = {
         "📸 Réaliste": (
             "Photorealistic photograph, realistic textures, "
             "natural lighting, highly detailed, no cartoon, no anime."
         ),
-
         "⛩️ Manga": (
             "Japanese manga anime illustration, 2D hand-drawn art, "
             "bold ink outlines, expressive characters, cel shading, "
             "not photorealistic, not 3D."
         ),
-
         "🧊 3D": (
             "High quality 3D CGI render, three-dimensional objects, "
-            "detailed 3D materials, cinematic lighting, "
-            "not a 2D drawing."
+            "detailed 3D materials, cinematic lighting, not a 2D drawing."
         ),
-
         "🖍️ Dessin animé": (
             "Colorful 2D cartoon illustration, animated movie style, "
             "simple shapes, bright colors, clean outlines, "
@@ -747,7 +740,6 @@ with tab2:
 
     st.divider()
 
-    # BOUTON DE GENERATION
     if st.button("✨ Générer mon image", use_container_width=True):
 
         if not description.strip():
@@ -771,7 +763,6 @@ with tab2:
                     "Content-Type": "application/json"
                 }
 
-                # ASSEMBLAGE DU PROMPT
                 prompt_final = (
                     styles[style]
                     + " Image description: "
@@ -783,7 +774,6 @@ with tab2:
                     "steps": 4
                 }
 
-                # GENERATION
                 with st.spinner("🎨 Ton image est en cours de création..."):
 
                     response = requests.post(
@@ -802,6 +792,12 @@ with tab2:
 
                     resultat = response.json()
 
+                    if (
+                        resultat.get("success")
+                        and isinstance(resultat.get("result"), dict)
+                        and resultat["result"].get("image")
+                    ):
+
                         image_base64 = resultat["result"]["image"]
                         image_bytes = base64.b64decode(image_base64)
 
@@ -813,32 +809,6 @@ with tab2:
                         })
 
                         st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
-
-                        st.image(
-                            image_bytes,
-                            caption=f"Image créée avec le style {style}",
-                            use_container_width=True
-                        )
-
-                        st.download_button(
-                            label="📥 Télécharger mon image",
-                            data=image_bytes,
-                            file_name="mon_image_IA.png",
-                            mime="image/png",
-                            use_container_width=True
-                        )
-
-image_bytes = base64.b64decode(image_base64)
-
-# Enregistrer l'image dans la galerie
-st.session_state.galerie_images.append({
-    "image": image_bytes,
-    "description": description.strip(),
-    "style": style,
-    "date": datetime.datetime.now().strftime("%d/%m/%Y à %H:%M")
-})
-
-st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
 
                         st.image(
                             image_bytes,
@@ -867,6 +837,7 @@ st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
 
                 st.error("Une erreur est survenue :")
                 st.code(f"{type(e).__name__}: {e}")
+
 
 # ==========================================
 # ONGLET 3 : CALCULATRICE
