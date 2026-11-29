@@ -772,8 +772,14 @@ Tu adaptes tes explications à l'âge et au niveau de la personne.
 Tu ne prétends jamais connaître une information si tu n'en es pas sûr.
 """
 
-def appeler_cloudflare_ia(question):
+MODELE_IA = "@cf/zai-org/glm-4.7-flash"
 
+INSTRUCTIONS_IA = """Tu es Saint-Avertin GPT.
+Tu es un assistant intelligent, sympathique et pédagogique.
+Tu réponds en français, clairement et naturellement.
+"""
+
+def appeler_cloudflare_ia(question):
     account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
     api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
@@ -790,25 +796,19 @@ def appeler_cloudflare_ia(question):
     }
 
     messages = [
-        {
-            "role": "system",
-            "content": INSTRUCTIONS_IA
-        }
+        {"role": "system", "content": INSTRUCTIONS_IA}
     ]
 
-    # Ajouter les derniers échanges
     for discussion in st.session_state.historique[-6:]:
         messages.append({
             "role": "user",
             "content": discussion["question"][:2000]
         })
-
         messages.append({
             "role": "assistant",
             "content": discussion["reponse"][:3000]
         })
 
-    # Ajouter la nouvelle question
     messages.append({
         "role": "user",
         "content": question[:4000]
@@ -829,43 +829,37 @@ def appeler_cloudflare_ia(question):
 
     if not response.ok:
         raise RuntimeError(
-            f"Cloudflare HTTP {response.status_code} : "
-            f"{response.text[:1000]}"
+            f"Cloudflare HTTP {response.status_code} : {response.text[:1000]}"
         )
 
-       resultat = response.json()
+    resultat = response.json()
     contenu = resultat.get("result") or resultat
 
     choices = contenu.get("choices", [])
 
-    st.write("🔍 CONTENU EXACT DE CHOICES :")
+    st.write("DEBUG CHOICES :")
     st.json(choices)
 
     reponse_ia = None
 
     if choices:
-        choix = choices[0]
-        message = choix.get("message", {})
-
+        message = choices[0].get("message", {})
         if isinstance(message, dict):
             reponse_ia = message.get("content")
 
-        if not reponse_ia:
-            reponse_ia = choix.get("text")
+    if not reponse_ia and choices:
+        reponse_ia = choices[0].get("text")
 
     if not reponse_ia:
         reponse_ia = contenu.get("response")
 
-    if not reponse_ia:
-        reponse_ia = contenu.get("generated_text")
-
     if not isinstance(reponse_ia, str) or not reponse_ia.strip():
         raise RuntimeError(
-            "Réponse Cloudflare introuvable. "
-            f"Champs reçus : {list(contenu.keys())}"
+            f"Réponse Cloudflare introuvable. Champs : {list(contenu.keys())}"
         )
 
     return reponse_ia.strip()
+
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
