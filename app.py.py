@@ -646,44 +646,103 @@ def calculer(expression):
 # LES cinq ONGLETS
 # ==========================================
 
+
 # ==========================================
-# NAVIGATION SAINT-AVERTIN GPT
+# NAVIGATION PAR CARTES
 # ==========================================
 
 if "page" not in st.session_state:
     st.session_state.page = "Accueil"
 
-with st.sidebar:
+st.markdown("""
+<style>
+.accueil-titre {
+    font-size: 38px;
+    font-weight: 850;
+    color: #62F5A1;
+    text-shadow: 0 0 18px #39e98466;
+    margin-bottom: 5px;
+}
+.accueil-sous-titre {
+    color: #91bda0;
+    font-size: 14px;
+    letter-spacing: 3px;
+    margin-bottom: 35px;
+}
+.carte-info {
+    background: linear-gradient(145deg, #14291c, #0b1710);
+    border: 1px solid #286d46;
+    border-radius: 18px;
+    padding: 22px;
+    min-height: 135px;
+    margin-bottom: 10px;
+}
+.carte-info:hover {
+    border-color: #62F5A1;
+    box-shadow: 0 0 20px #39e98433;
+}
+.carte-icone {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+.carte-titre {
+    color: #eafff0;
+    font-size: 19px;
+    font-weight: 750;
+}
+.carte-description {
+    color: #91bda0;
+    font-size: 12px;
+}
+</style>
+""", unsafe_allow_html=True)
 
-    st.markdown("""
-    <div style="text-align:center; padding:20px 5px;">
-        <h1 style="color:#72e6a1;">🌿 SAGPT</h1>
-        <p style="color:#9eafa3;">SAINT-AVERTIN GPT</p>
-    </div>
-    """, unsafe_allow_html=True)
+if st.session_state.page == "Accueil":
 
-    st.divider()
+    st.markdown(
+        '<div class="accueil-titre">🌿 SAINT-AVERTIN GPT</div>',
+        unsafe_allow_html=True
+    )
 
-    st.markdown("### NAVIGATION")
+    st.markdown(
+        '<div class="accueil-sous-titre">'
+        'YOUR PERSONAL AI CONTROL CENTER'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
-    pages = {
-        "🏠 Accueil": "Accueil",
-        "💬 Assistant IA": "Assistant IA",
-        "🎨 Générateur d'images": "Générateur",
-        "🧮 Calculatrice": "Calculatrice",
-        "🖼️ Galerie": "Galerie",
-        "👤 Mon compte": "Compte"
-    }
+    st.markdown("## Que souhaitez-vous faire ?")
 
-    for nom, valeur in pages.items():
+    cartes = [
+        ("💬", "Assistant IA", "Discute avec ton intelligence artificielle"),
+        ("🎨", "Générateur", "Crée des images grâce à l'IA"),
+        ("🧮", "Calculatrice", "Effectue tes calculs"),
+        ("🖼️", "Galerie", "Retrouve tes créations"),
+        ("👤", "Compte", "Gère ton compte personnel")
+    ]
 
-        if st.button(
-            nom,
-            key="navigation_" + valeur,
-            use_container_width=True
-        ):
-            st.session_state.page = valeur
-            st.rerun()
+    colonnes = st.columns(2)
+
+    for i, (icone, page, description) in enumerate(cartes):
+
+        with colonnes[i % 2]:
+
+            st.markdown(f"""
+            <div class="carte-info">
+                <div class="carte-icone">{icone}</div>
+                <div class="carte-titre">{page}</div>
+                <div class="carte-description">{description}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                "OUVRIR →",
+                key="carte_" + page,
+                use_container_width=True
+            ):
+                st.session_state.page = page
+                st.rerun()
+
 # ==========================================
 # MEMOIRE DE LA GALERIE D'IMAGES
 # ==========================================
