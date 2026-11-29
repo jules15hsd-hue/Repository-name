@@ -10,6 +10,7 @@ import re
 from urllib.parse import quote
 from html import unescape
 from sklearn.tree import DecisionTreeClassifier
+from supabase import create_client
 # ==========================================
 # CONFIGURATION
 # ==========================================
