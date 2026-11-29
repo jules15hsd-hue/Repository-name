@@ -802,13 +802,31 @@ with tab2:
 
                     resultat = response.json()
 
-                    if (
-                        resultat.get("success")
-                        and isinstance(resultat.get("result"), dict)
-                        and resultat["result"].get("image")
-                    ):
+                                            image_base64 = resultat["result"]["image"]
+                        image_bytes = base64.b64decode(image_base64)
 
-                        image_base64 = resultat["result"]["image"]
+                        st.session_state.galerie_images.append({
+                            "image": image_bytes,
+                            "description": description.strip(),
+                            "style": style,
+                            "date": datetime.datetime.now().strftime("%d/%m/%Y à %H:%M")
+                        })
+
+                        st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
+
+                        st.image(
+                            image_bytes,
+                            caption=f"Image créée avec le style {style}",
+                            use_container_width=True
+                        )
+
+                        st.download_button(
+                            label="📥 Télécharger mon image",
+                            data=image_bytes,
+                            file_name="mon_image_IA.png",
+                            mime="image/png",
+                            use_container_width=True
+                        )
 
 image_bytes = base64.b64decode(image_base64)
 
