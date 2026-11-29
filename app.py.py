@@ -1450,15 +1450,17 @@ if st.session_state.page == "Galerie":
 
                         with st.container(border=True):
 
-                            st.caption(
-                                "📅 " + str(discussion["created_at"])
                             
+st.caption(
+    "📅 " + str(discussion["created_at"])
+)
 
-                            st.markdown("**🙋 Toi :**")
-                            st.write(discussion["question"])
+st.markdown("**🙋 Toi :**")
+st.write(discussion["question"])
 
-                            st.markdown("**🤖 Saint-Avertin GPT :**")
-                            st.markdown(discussion["reponse"])
+st.markdown("**🤖 Saint-Avertin GPT :**")
+st.markdown(discussion["reponse"])
+
 
             except Exception as erreur:
 
