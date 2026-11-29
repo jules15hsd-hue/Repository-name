@@ -802,7 +802,7 @@ with tab2:
 
                     resultat = response.json()
 
-                                            image_base64 = resultat["result"]["image"]
+                        image_base64 = resultat["result"]["image"]
                         image_bytes = base64.b64decode(image_base64)
 
                         st.session_state.galerie_images.append({
