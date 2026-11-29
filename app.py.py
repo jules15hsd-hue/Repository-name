@@ -1,4 +1,4 @@
-
+from huggingface_hub import InferenceClient
 import streamlit as st
 import json
 import requests
@@ -501,10 +501,9 @@ def calculer(expression):
 
 tab1, tab2, tab3 = st.tabs([
     "💬 Chatbot & Dictionnaire",
-    "🤖 Machine Learning",
+    "🎨 Générateur d'images IA",
     "🧮 Calculatrice"
 ])
-
 
 # ==========================================
 # ONGLET 1 : CHATBOT
@@ -689,55 +688,63 @@ with tab1:
 # ONGLET 2 : MACHINE LEARNING
 # ==========================================
 
+
 with tab2:
 
-    st.header("🤖 Reconnaissance des fruits")
+    st.header("🎨 Générateur d'images IA")
 
-    st.write("Mon IA apprend à reconnaître une pomme ou une orange.")
-
-    X = [
-        [150, 0],
-        [170, 0],
-        [140, 0],
-        [180, 0],
-        [130, 1],
-        [160, 1],
-        [120, 1],
-        [200, 1]
-    ]
-
-    y = [
-        "Pomme", "Pomme", "Pomme", "Pomme",
-        "Orange", "Orange", "Orange", "Orange"
-    ]
-
-    modele = DecisionTreeClassifier(random_state=42)
-    modele.fit(X, y)
-
-    poids = st.number_input(
-        "Poids du fruit en grammes",
-        min_value=1,
-        max_value=1000,
-        value=150
+    st.write(
+        "Décris l'image que tu souhaites créer, "
+        "et mon IA va la générer !"
     )
 
-    texture = st.selectbox(
-        "Texture du fruit",
-        ["Lisse", "Rugueuse"]
+    description = st.text_area(
+        "✏️ Décris ton image :",
+        placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris, style réaliste...",
+        height=120
     )
 
-    texture_num = 0 if texture == "Lisse" else 1
+    if st.button("✨ Générer mon image", use_container_width=True):
 
-    if st.button("Reconnaître le fruit 🍎"):
+        if not description.strip():
+            st.warning("Écris d'abord une description !")
 
-        prediction = modele.predict([[poids, texture_num]])
+        else:
+            try:
+                token = st.secrets["HF_TOKEN"]
 
-        st.success(f"Mon IA pense que c'est une : {prediction[0]} !")
+                client = InferenceClient(
+                    provider="auto",
+                    api_key=token,
+                    timeout=120
+                )
 
-        st.caption(
-            "Exercice pédagogique : ce modèle ne permet pas "
-            "d'identifier réellement tous les fruits."
-        )
+                with st.spinner("🎨 Création de ton image en cours..."):
+
+                    image = client.text_to_image(
+                        prompt=description.strip(),
+                        model="black-forest-labs/FLUX.1-schnell",
+                        width=1024,
+                        height=1024
+                    )
+
+                st.success("Ton image est prête ! 🎉")
+
+                st.image(
+                    image,
+                    caption="Image créée par mon IA",
+                    use_container_width=True
+                )
+
+            except KeyError:
+                st.error("Le token HF_TOKEN est introuvable dans les Secrets.")
+
+            except Exception:
+                st.error(
+                    "Impossible de générer l'image. "
+                    "Vérifie ton token, les crédits disponibles "
+                    "et la disponibilité du modèle."
+                )
 
 
 # ==========================================
