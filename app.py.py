@@ -833,16 +833,15 @@ def appeler_cloudflare_ia(question):
             f"{response.text[:1000]}"
         )
 
-    resultat = response.json()
+       resultat = response.json()
     contenu = resultat.get("result") or resultat
 
-    # Récupérer la réponse
-   choices = contenu.get("choices", [])
+    choices = contenu.get("choices", [])
 
-   st.write("🔍 CONTENU EXACT DE CHOICES :")
-   st.json(choices)
+    st.write("🔍 CONTENU EXACT DE CHOICES :")
+    st.json(choices)
 
-   reponse_ia = None
+    reponse_ia = None
 
     if choices:
         choix = choices[0]
@@ -867,7 +866,6 @@ def appeler_cloudflare_ia(question):
         )
 
     return reponse_ia.strip()
-
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
