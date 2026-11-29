@@ -7,3 +7,4 @@ streamlit
 scikit-learn
 requests
 huggingface_hub
+supabase
