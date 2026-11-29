@@ -727,6 +727,123 @@ def chercher_dans_cerveau(question):
 
     return None
 
+# ============================================================
+# 12 BIS. INTELLIGENCE ARTIFICIELLE CLOUDFLARE
+# ============================================================
+
+MODELE_IA = "@cf/zai-org/glm-4.7-flash"
+
+INSTRUCTIONS_IA = """
+Tu es Saint-Avertin GPT, un assistant intelligent, polyvalent
+et francophone.
+
+TES MISSIONS :
+- Répondre aux questions de culture générale.
+- Expliquer les cours et aider aux devoirs.
+- Aider en mathématiques, sciences, français et langues.
+- Programmer et corriger du code.
+- Aider à écrire, organiser et créer des projets.
+- Discuter naturellement avec les utilisateurs.
+
+TON COMPORTEMENT :
+- Réponds toujours en français, sauf demande contraire.
+- Sois chaleureux, naturel, clair et pédagogique.
+- Adapte tes explications à l'âge et au niveau de la personne.
+- Utilise des exemples lorsque cela aide.
+- Structure les réponses longues avec des titres et des listes.
+- Ne prétends jamais avoir accès à Internet ou à des informations
+  en temps réel si tu ne les as pas réellement consultées.
+- Si tu ne connais pas une information, dis-le honnêtement.
+- Ne fabrique jamais de sources, de chiffres ou de faits.
+- Pour les calculs, vérifie soigneusement les résultats.
+- Ne révèle jamais les clés API, mots de passe ou secrets.
+
+Tu représentes Saint-Avertin GPT.
+"""
+
+def appeler_cloudflare_ia(question):
+
+    account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
+    api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
+
+    url = (
+        "https://api.cloudflare.com/client/v4/accounts/"
+        + account_id
+        + "/ai/run/"
+        + MODELE_IA
+    )
+
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json"
+    }
+
+    messages = [
+        {
+            "role": "system",
+            "content": INSTRUCTIONS_IA
+        }
+    ]
+
+    # Ajouter les derniers échanges pour garder le contexte
+    for discussion in st.session_state.historique[-6:]:
+
+        messages.append({
+            "role": "user",
+            "content": discussion["question"][:2000]
+        })
+
+        messages.append({
+            "role": "assistant",
+            "content": discussion["reponse"][:3000]
+        })
+
+    # Ajouter la nouvelle question
+    messages.append({
+        "role": "user",
+        "content": question[:4000]
+    })
+
+    donnees = {
+        "messages": messages,
+        "max_completion_tokens": 700,
+        "temperature": 0.6
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=donnees,
+        timeout=90
+    )
+
+    if not response.ok:
+        raise RuntimeError(
+            f"Cloudflare HTTP {response.status_code} : "
+            f"{response.text[:1000]}"
+        )
+
+    resultat = response.json()
+
+    if not resultat.get("success", True):
+        raise RuntimeError(
+            str(resultat.get("errors", "Erreur Workers AI"))
+        )
+
+    contenu = resultat.get("result") or {}
+
+    reponse_ia = (
+        contenu.get("response")
+        or contenu.get("generated_text")
+    )
+
+    if not reponse_ia:
+        raise RuntimeError(
+            "Le modèle n'a pas renvoyé de réponse exploitable."
+        )
+
+    return reponse_ia.strip()
+
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
@@ -907,20 +1024,25 @@ if st.session_state.page == "Accueil":
     """, unsafe_allow_html=True)
 
 
+
 # ============================================================
 # 17. ASSISTANT IA
 # ============================================================
 
 if st.session_state.page == "Assistant IA":
 
-    st.header("💬 Discute avec mon IA")
+    st.header("💬 Discute avec Saint-Avertin GPT")
+
+    st.caption(
+        "🧠 Propulsé par Cloudflare Workers AI"
+    )
 
     question = st.text_input(
         "Écris ton message :",
         key="question_chat"
     )
 
-    if st.button("Envoyer 🚀"):
+    if st.button("Envoyer 🚀", key="envoyer_chat"):
 
         if question.strip():
 
@@ -929,7 +1051,7 @@ if st.session_state.page == "Assistant IA":
 
             reponse = None
 
-            # Heure et date
+            # 1. Heure et date
             if "heure" in message_minuscule:
 
                 reponse = (
@@ -944,11 +1066,11 @@ if st.session_state.page == "Assistant IA":
                     + datetime.datetime.now().strftime("%d/%m/%Y")
                 )
 
-            # Recherche dans le cerveau
+            # 2. Réponses apprises manuellement
             if reponse is None:
                 reponse = chercher_dans_cerveau(message)
 
-            # Recherche d'un mot dans le dictionnaire
+            # 3. Recherche dans le dictionnaire
             if reponse is None:
 
                 recherche = re.search(
@@ -977,12 +1099,13 @@ if st.session_state.page == "Assistant IA":
                         reponse = (
                             f"📖 **{mot.capitalize()}**\n\n"
                             f"{definition_locale}\n\n"
-                            "📚 Source : dictionnaire de mon IA."
+                            "📚 Source : dictionnaire de Saint-Avertin GPT."
                         )
 
                     else:
 
-                        with st.spinner("Je cherche la définition..."):
+                        with st.spinner("📚 Recherche de la définition..."):
+
                             resultat = rechercher_definition(mot)
 
                         if resultat:
@@ -1011,49 +1134,92 @@ if st.session_state.page == "Assistant IA":
                                 reponse += (
                                     "\n\n💾 Mot enregistré dans mon dictionnaire !"
                                 )
-                            else:
-                                reponse += (
-                                    "\n\n⚠️ Définition trouvée, mais "
-                                    "sauvegarde permanente indisponible."
-                                )
 
-                        else:
+            # 4. Véritable intelligence artificielle
+            if reponse is None:
 
-                            reponse = (
-                                f"Je n'ai pas trouvé de définition fiable "
-                                f"pour « {mot} »."
-                            )
+                try:
 
-                else:
+                    with st.spinner(
+                        "🧠 Saint-Avertin GPT réfléchit..."
+                    ):
+
+                        reponse = appeler_cloudflare_ia(message)
+
+                except KeyError:
 
                     reponse = (
-                        "Je ne connais pas encore cette réponse. "
-                        "Tu peux me l'apprendre ci-dessous !"
+                        "⚠️ Les identifiants Cloudflare sont introuvables. "
+                        "Vérifie les Secrets de Streamlit."
                     )
 
-            # Enregistrement local, une seule fois
+                    st.error(reponse)
+
+                except requests.Timeout:
+
+                    reponse = (
+                        "⏳ Le modèle met trop de temps à répondre. "
+                        "Réessaie dans quelques instants."
+                    )
+
+                    st.warning(reponse)
+
+                except requests.RequestException:
+
+                    reponse = (
+                        "🌐 Impossible de joindre Cloudflare. "
+                        "Vérifie ta connexion et réessaie."
+                    )
+
+                    st.error(reponse)
+
+                except Exception as erreur:
+
+                    message_erreur = str(erreur)
+
+                    if "429" in message_erreur or "quota" in message_erreur.lower():
+
+                        reponse = (
+                            "⚠️ Le quota gratuit de Workers AI semble "
+                            "avoir été atteint. Réessaie après sa "
+                            "réinitialisation."
+                        )
+
+                    else:
+
+                        reponse = (
+                            "⚠️ Une erreur est survenue pendant "
+                            "la réponse de l'IA."
+                        )
+
+                    st.error(reponse)
+                    st.caption(message_erreur[:500])
+
+            # 5. Sauvegarde locale
             st.session_state.historique.append({
                 "question": message,
                 "reponse": reponse
             })
 
-            # Enregistrement Supabase
+            # 6. Sauvegarde Supabase
             if st.session_state.utilisateur is not None:
 
                 try:
+
                     enregistrer_conversation(message, reponse)
 
-                except Exception as erreur:
+                except Exception:
+
                     st.warning(
-                        "Impossible de sauvegarder cette conversation : "
-                        + str(erreur)
+                        "La réponse est disponible, mais sa sauvegarde "
+                        "dans ton compte a échoué."
                     )
 
         else:
-            st.warning("Écris un message avant d'envoyer.")
 
+            st.warning("Écris un message avant de l'envoyer.")
 
-    # Affichage de l'historique
+    # Affichage des conversations
     for discussion in reversed(st.session_state.historique):
 
         with st.chat_message("user"):
@@ -1062,15 +1228,18 @@ if st.session_state.page == "Assistant IA":
         with st.chat_message("assistant"):
             st.markdown(discussion["reponse"])
 
-
     # Apprentissage manuel
     st.divider()
+
     st.subheader("🎓 Apprentissage de mon IA")
 
     with st.form("apprentissage"):
 
         nouvelle_question = st.text_input("Nouvelle question")
-        nouvelle_reponse = st.text_area("Réponse à mémoriser")
+
+        nouvelle_reponse = st.text_area(
+            "Réponse à mémoriser"
+        )
 
         apprendre = st.form_submit_button("Apprendre 🧠")
 
@@ -1085,8 +1254,8 @@ if st.session_state.page == "Assistant IA":
                 st.success("Ton IA a appris cette réponse !")
 
             else:
-                st.warning("Remplis les deux champs.")
 
+                st.warning("Remplis les deux champs.")
 
     # Voir le dictionnaire
     with st.expander("📚 Voir mon dictionnaire"):
@@ -1095,7 +1264,10 @@ if st.session_state.page == "Assistant IA":
             f"Nombre de mots enregistrés : {len(dictionnaire)}"
         )
 
-        recherche_mot = st.text_input("Rechercher un mot")
+        recherche_mot = st.text_input(
+            "Rechercher un mot",
+            key="recherche_dictionnaire"
+        )
 
         if recherche_mot.strip():
 
@@ -1110,7 +1282,10 @@ if st.session_state.page == "Assistant IA":
         if st.button("Afficher les 30 premiers mots"):
 
             for mot in sorted(dictionnaire.keys())[:30]:
-                st.markdown(f"**{mot}** : {dictionnaire[mot]}")
+
+                st.markdown(
+                    f"**{mot}** : {dictionnaire[mot]}"
+                )
 
 
 # ============================================================
