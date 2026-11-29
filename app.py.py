@@ -1452,7 +1452,7 @@ if st.session_state.page == "Galerie":
 
                             st.caption(
                                 "📅 " + str(discussion["created_at"])
-                            )
+                            
 
                             st.markdown("**🙋 Toi :**")
                             st.write(discussion["question"])
