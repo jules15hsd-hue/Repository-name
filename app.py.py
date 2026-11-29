@@ -147,8 +147,11 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 # ==========================================
-# BOUTON RETOUR À L'ACCUEIL
+# NAVIGATION ET BOUTON RETOUR
 # ==========================================
+
+if "page" not in st.session_state:
+    st.session_state.page = "Accueil"
 
 if st.session_state.page != "Accueil":
 
