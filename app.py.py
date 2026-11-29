@@ -682,6 +682,7 @@ with tab1:
                 st.markdown(f"**{mot}** : {dictionnaire[mot]}")
 
 
+
 # ==========================================
 # ONGLET 2 : GENERATEUR D'IMAGES IA
 # ==========================================
@@ -690,16 +691,20 @@ with tab2:
 
     st.header("🎨 Générateur d'images IA")
 
-    st.write("Décris l'image que tu souhaites créer !")
+    st.write("Crée tes propres images grâce à l'intelligence artificielle !")
 
+    st.divider()
+
+    # DESCRIPTION DE L'IMAGE
     description = st.text_area(
-        "✏️ Décris ton image :",
+        "✏️ Décris l'image que tu souhaites créer :",
         placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris...",
         height=120
     )
 
+    # CHOIX DU STYLE
     style = st.selectbox(
-        "🎨 Choisis le style de ton image :",
+        "🎨 Choisis ton style artistique :",
         [
             "📸 Réaliste",
             "⛩️ Manga",
@@ -708,12 +713,45 @@ with tab2:
         ]
     )
 
+    # INSTRUCTIONS POUR CHAQUE STYLE
+    styles = {
+        "📸 Réaliste": (
+            "Photorealistic photograph, realistic textures, "
+            "natural lighting, highly detailed, no cartoon, no anime."
+        ),
+
+        "⛩️ Manga": (
+            "Japanese manga anime illustration, 2D hand-drawn art, "
+            "bold ink outlines, expressive characters, cel shading, "
+            "not photorealistic, not 3D."
+        ),
+
+        "🧊 3D": (
+            "High quality 3D CGI render, three-dimensional objects, "
+            "detailed 3D materials, cinematic lighting, "
+            "not a 2D drawing."
+        ),
+
+        "🖍️ Dessin animé": (
+            "Colorful 2D cartoon illustration, animated movie style, "
+            "simple shapes, bright colors, clean outlines, "
+            "not photorealistic, not manga."
+        )
+    }
+
+    st.divider()
+
+    # BOUTON DE GENERATION
     if st.button("✨ Générer mon image", use_container_width=True):
+
         if not description.strip():
+
             st.warning("Écris d'abord une description !")
 
         else:
+
             try:
+
                 account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
                 api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
@@ -727,11 +765,19 @@ with tab2:
                     "Content-Type": "application/json"
                 }
 
+                # ASSEMBLAGE DU PROMPT
+                prompt_final = (
+                    styles[style]
+                    + " Image description: "
+                    + description.strip()
+                )
+
                 donnees = {
-                    "prompt": description.strip(),
+                    "prompt": prompt_final,
                     "steps": 4
                 }
 
+                # GENERATION
                 with st.spinner("🎨 Ton image est en cours de création..."):
 
                     response = requests.post(
@@ -742,22 +788,29 @@ with tab2:
                     )
 
                 if not response.ok:
+
                     st.error("Cloudflare a rencontré une erreur :")
                     st.code(response.text)
 
                 else:
+
                     resultat = response.json()
 
-                    if resultat.get("success") and isinstance(resultat.get("result"), dict) and resultat["result"].get("image"):
+                    if (
+                        resultat.get("success")
+                        and isinstance(resultat.get("result"), dict)
+                        and resultat["result"].get("image")
+                    ):
 
                         image_base64 = resultat["result"]["image"]
+
                         image_bytes = base64.b64decode(image_base64)
 
                         st.success("Ton image est prête ! 🎉")
 
                         st.image(
                             image_bytes,
-                            caption="Image créée par mon IA",
+                            caption=f"Image créée avec le style {style}",
                             use_container_width=True
                         )
 
@@ -770,17 +823,18 @@ with tab2:
                         )
 
                     else:
+
                         st.error("La génération n'a pas abouti.")
                         st.code(str(resultat.get("errors", resultat)))
 
             except KeyError as e:
+
                 st.error(f"Secret Cloudflare introuvable : {e}")
 
             except Exception as e:
-                st.error("Erreur détaillée lors de la génération :")
-                st.code(f"{type(e).__name__}: {e}")
 
-       
+                st.error("Une erreur est survenue :")
+                st.code(f"{type(e).__name__}: {e}")
 
 # ==========================================
 # ONGLET 3 : CALCULATRICE
