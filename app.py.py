@@ -13,6 +13,48 @@ import streamlit as st
 import extra_streamlit_components as stx
 from supabase import create_client
 
+# ============================================================
+# RECHERCHE INTERNET
+# ============================================================
+
+def rechercher_sur_internet(requete, max_resultats=5):
+
+    requete = (requete or "").strip()
+
+    if not requete:
+        return [], "La recherche est vide."
+
+    try:
+        with DDGS(timeout=10) as moteur:
+
+            resultats = moteur.text(
+                requete,
+                region="fr-fr",
+                safesearch="moderate",
+                max_results=max_resultats,
+                backend="auto"
+            )
+
+        sources = []
+
+        for resultat in resultats or []:
+
+            url = resultat.get("href", "")
+
+            if not url.startswith(("https://", "http://")):
+                continue
+
+            sources.append({
+                "titre": resultat.get("title", "Sans titre"),
+                "url": url,
+                "extrait": resultat.get("body", "")
+            })
+
+        return sources, None
+
+    except Exception as erreur:
+        return [], str(erreur)
+
 
 # ============================================================
 # 1. CONFIGURATION GÉNÉRALE
