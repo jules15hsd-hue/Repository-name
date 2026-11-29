@@ -1305,7 +1305,12 @@ if st.session_state.page == "Assistant IA":
         "Écris ton message :",
         key="question_chat"
     )
-
+recherche_web = st.checkbox(
+    "🌐 Activer la recherche Internet",
+    value=False,
+    key="recherche_web_chat",
+    help="L'IA recherchera des informations sur Internet et affichera ses sources."
+)
     if st.button("Envoyer 🚀", key="envoyer_chat"):
 
         if question.strip():
@@ -1315,24 +1320,24 @@ if st.session_state.page == "Assistant IA":
             reponse = None
 
             # 1. Heure et date
-            if "heure" in message_minuscule:
+           if not recherche_web and "heure" in message_minuscule:
                 reponse = (
                     "Il est actuellement "
                     + datetime.datetime.now().strftime("%H:%M:%S")
                 )
 
-            elif "date" in message_minuscule:
+           elif not recherche_web and "date" in message_minuscule:
                 reponse = (
                     "Nous sommes le "
                     + datetime.datetime.now().strftime("%d/%m/%Y")
                 )
 
             # 2. Réponses apprises manuellement
-            if reponse is None:
-                reponse = chercher_dans_cerveau(message)
+           if reponse is None and not recherche_web:
+    reponse = chercher_dans_cerveau(message)
 
             # 3. Recherche dans le dictionnaire
-            if reponse is None:
+            if reponse is None and not recherche_web:
 
                 recherche = re.search(
                     r"(?:définition\s+de|définis\s+|"
@@ -1394,7 +1399,10 @@ if st.session_state.page == "Assistant IA":
             if reponse is None:
                 try:
                     with st.spinner("🧠 Saint-Avertin GPT réfléchit..."):
-                        reponse = appeler_cloudflare_ia(message)
+                        reponse = appeler_cloudflare_ia(
+    message,
+    recherche_web=recherche_web
+)
 
                 except KeyError:
                     reponse = (
