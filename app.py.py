@@ -691,16 +691,15 @@ with tab1:
 
 with tab2:
 
+
+with tab2:
     st.header("🎨 Générateur d'images IA")
 
-    st.write(
-        "Décris l'image que tu souhaites créer, "
-        "et mon IA va la générer !"
-    )
+    st.write("Décris l'image que tu souhaites créer !")
 
     description = st.text_area(
         "✏️ Décris ton image :",
-        placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris, style réaliste...",
+        placeholder="Exemple : Un dragon bleu qui vole au-dessus de Paris...",
         height=120
     )
 
@@ -710,7 +709,7 @@ with tab2:
             st.warning("Écris d'abord une description !")
 
         else:
-                        try:
+            try:
                 token = st.secrets["HF_TOKEN"]
 
                 client = InferenceClient(
@@ -719,8 +718,7 @@ with tab2:
                     timeout=120
                 )
 
-                with st.spinner("🎨 Création de ton image en cours..."):
-
+                with st.spinner("🎨 Création de ton image..."):
                     image = client.text_to_image(
                         prompt=description.strip(),
                         model="black-forest-labs/FLUX.1-schnell",
@@ -729,7 +727,6 @@ with tab2:
                     )
 
                 st.success("Ton image est prête ! 🎉")
-
                 st.image(
                     image,
                     caption="Image créée par mon IA",
@@ -742,7 +739,7 @@ with tab2:
             except Exception as e:
                 st.error("Erreur détaillée lors de la génération :")
                 st.code(f"{type(e).__name__}: {e}")
-                
+
 
 # ==========================================
 # ONGLET 3 : CALCULATRICE
