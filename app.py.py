@@ -15,92 +15,143 @@ from supabase import create_client
 # DESIGN SAINT-AVERTIN GPT
 # ==========================================
 
+
 st.markdown("""
 <style>
 
-/* Fond général */
+/* ===== FOND FUTURISTE ===== */
+
 .stApp {
-    background: linear-gradient(135deg, #080d0a, #111b15);
-    color: #f0f5f1;
+    background:
+        radial-gradient(ellipse at 15% 10%, rgba(0, 255, 128, 0.13), transparent 35%),
+        radial-gradient(ellipse at 85% 85%, rgba(0, 180, 100, 0.10), transparent 40%),
+        linear-gradient(135deg, #050b09, #091510 55%, #06100b);
+    color: #e8fff0;
 }
 
-/* Zone principale */
+/* ===== CONTENU PRINCIPAL ===== */
+
 .block-container {
-    max-width: 1200px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    max-width: 1350px;
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
 }
 
-/* Titres */
-h1, h2, h3 {
-    color: #72e6a1 !important;
+/* ===== TITRES ===== */
+
+h1 {
+    color: #69ffad !important;
+    font-weight: 800 !important;
+    letter-spacing: -1px;
+    text-shadow: 0 0 18px rgba(0, 255, 128, 0.35);
+}
+
+h2, h3 {
+    color: #9affc2 !important;
     font-weight: 700 !important;
 }
 
-/* Onglets */
-.stTabs [data-baseweb="tab-list"] {
-    gap: 10px;
-    border-bottom: 1px solid #294536;
+/* ===== BARRE LATERALE ===== */
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #07130d, #0b1c12);
+    border-right: 1px solid rgba(65, 255, 145, 0.25);
 }
 
-.stTabs [data-baseweb="tab"] {
-    background-color: #17231b;
-    border-radius: 12px 12px 0 0;
-    color: #d6e5db;
-    padding: 12px 18px;
+section[data-testid="stSidebar"] h1 {
+    color: #54ff9b !important;
+    text-shadow: 0 0 15px #00ff8055;
 }
 
-.stTabs [aria-selected="true"] {
-    background-color: #204c32 !important;
-    color: #ffffff !important;
-}
+/* ===== BOUTONS ===== */
 
-/* Boutons */
 .stButton > button {
-    background: linear-gradient(135deg, #237c49, #39b86b);
+    background: linear-gradient(135deg, #087a43, #13c76b);
     color: white;
-    border: none;
+    border: 1px solid #42ff9b66;
     border-radius: 12px;
-    padding: 10px 18px;
-    font-weight: 600;
-    transition: 0.2s;
+    padding: 11px 18px;
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(0, 255, 128, 0.12);
+    transition: all 0.25s ease;
 }
 
 .stButton > button:hover {
-    background: #49d17e;
-    color: #07130b;
-    border: none;
+    background: linear-gradient(135deg, #0ca957, #42ff9b);
+    color: #03150b;
+    border: 1px solid #8affbd;
+    box-shadow: 0 0 22px rgba(0, 255, 128, 0.4);
     transform: translateY(-2px);
 }
 
-/* Champs de saisie */
+/* ===== CHAMPS DE TEXTE ===== */
+
 .stTextInput input,
-.stTextArea textarea {
-    background-color: #17231b;
-    color: white;
-    border-radius: 10px;
-    border: 1px solid #365a43;
+.stTextArea textarea,
+.stNumberInput input {
+    background-color: #0c1b13 !important;
+    color: #eafff1 !important;
+    border: 1px solid #286744 !important;
+    border-radius: 12px !important;
 }
 
-/* Cartes et conteneurs */
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border: 1px solid #50ff9b !important;
+    box-shadow: 0 0 12px #00ff8033 !important;
+}
+
+/* ===== CARTES ET CONTENEURS ===== */
+
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: #141f18;
-    border: 1px solid #294536;
-    border-radius: 16px;
+    background: rgba(15, 35, 24, 0.75);
+    border: 1px solid rgba(66, 255, 145, 0.20);
+    border-radius: 18px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.25);
 }
 
-/* Messages */
-div[data-testid="stAlert"] {
-    border-radius: 12px;
-}
+/* ===== SEPARATEURS ===== */
 
-/* Séparateurs */
 hr {
-    border-color: #294536;
+    border-color: #245c3b;
+}
+
+/* ===== MESSAGES ===== */
+
+div[data-testid="stAlert"] {
+    background: rgba(15, 45, 28, 0.85);
+    border: 1px solid #36b87566;
+    border-radius: 14px;
+}
+
+/* ===== LISTES ET TEXTE ===== */
+
+p, label, li {
+    color: #d6f5e1;
+}
+
+/* ===== SCROLLBAR ===== */
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #07110b;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #16834b;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #42ff9b;
 }
 
 </style>
 """, unsafe_allow_html=True)
+
 # ==========================================
 # CONNEXION A SUPABASE
 # ==========================================
