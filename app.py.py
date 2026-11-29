@@ -291,11 +291,8 @@ initialiser_session()
 # GESTION DES COOKIES
 # ============================================================
 
-@st.cache_resource
-def obtenir_gestionnaire_cookies():
-    return stx.CookieManager()
-
-cookie_manager = obtenir_gestionnaire_cookies()
+cookie_manager = stx.CookieManager(key="sa_cookie_manager")
+cookies = cookie_manager.get_all()
 # ============================================================
 # 4. CONNEXION SUPABASE
 # ============================================================
@@ -317,6 +314,41 @@ try:
     supabase_disponible = True
 
 except Exception as erreur:
+    # ============================================================
+# RESTAURATION AUTOMATIQUE DE LA CONNEXION
+# ============================================================
+
+if supabase_disponible and st.session_state.utilisateur is None:
+
+    refresh_token = cookies.get("sa_refresh_token")
+
+    if refresh_token:
+
+        try:
+
+            resultat_session = supabase.auth.refresh_session(
+                refresh_token
+            )
+
+            if resultat_session.session and resultat_session.user:
+
+                st.session_state.utilisateur = resultat_session.user
+
+                cookie_manager.set(
+                    "sa_refresh_token",
+                    resultat_session.session.refresh_token,
+                    expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                    secure=True,
+                    same_site="lax",
+                    key="sauvegarder_session"
+                )
+
+        except Exception:
+
+            cookie_manager.delete(
+                "sa_refresh_token",
+                key="supprimer_session_invalide"
+            )
 
     supabase = None
     supabase_disponible = False
@@ -1668,17 +1700,21 @@ if st.session_state.page == "Compte":
             f"Connecté avec : {st.session_state.utilisateur.email}"
         )
 
-        if st.button("🚪 Se déconnecter"):
+       if st.button("🚪 Se déconnecter"):
 
-            try:
-                supabase.auth.sign_out()
+    try:
+        supabase.auth.sign_out()
 
-            except Exception:
-                pass
+    except Exception:
+        pass
 
-            st.session_state.utilisateur = None
-            st.rerun()
+    cookie_manager.delete(
+        "sa_refresh_token",
+        key="deconnexion_cookie"
+    )
 
+    st.session_state.utilisateur = None
+    st.rerun()
     else:
 
         choix = st.radio(
@@ -1734,10 +1770,21 @@ if st.session_state.page == "Compte":
 
                         if reponse.session:
 
-                            st.session_state.utilisateur = reponse.user
+                            if reponse.session:
 
-                            st.success("Compte créé avec succès ! 🎉")
-                            st.rerun()
+    st.session_state.utilisateur = reponse.user
+
+    cookie_manager.set(
+        "sa_refresh_token",
+        reponse.session.refresh_token,
+        expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+        secure=True,
+        same_site="lax",
+        key="inscription_cookie"
+    )
+
+    st.success("Compte créé avec succès ! 🎉")
+    st.rerun()
 
                         else:
 
@@ -1777,10 +1824,21 @@ if st.session_state.page == "Compte":
                         "password": mot_de_passe
                     })
 
-                    st.session_state.utilisateur = reponse.user
+                   st.session_state.utilisateur = reponse.user
 
-                    st.success("Connexion réussie ! 🎉")
-                    st.rerun()
+if reponse.session:
+
+    cookie_manager.set(
+        "sa_refresh_token",
+        reponse.session.refresh_token,
+        expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+        secure=True,
+        same_site="lax",
+        key="sauvegarder_session"
+    )
+
+st.success("Connexion réussie ! 🎉")
+st.rerun()
 
                 except Exception:
 
