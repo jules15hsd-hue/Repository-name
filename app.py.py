@@ -1221,11 +1221,16 @@ if st.session_state.page != "Accueil":
         st.rerun()
 
 
+
 # ============================================================
-# 18. ACCUEIL
+# 18. PAGE D'ACCUEIL
 # ============================================================
 
 if st.session_state.page == "Accueil":
+
+    # --------------------------------------------------------
+    # EN-TÊTE ET BANNIÈRE
+    # --------------------------------------------------------
 
     st.markdown("""
     <div class="sa-header">
@@ -1244,17 +1249,43 @@ if st.session_state.page == "Accueil":
     </div>
     """, unsafe_allow_html=True)
 
-           cartes = [
-        ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
-        ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
-        ("🎓", "Espace Révisions", "Apprenez et progressez du collège au doctorat.", "Révisions"),
-        ("🖼️", "Galerie", "Retrouvez vos créations.", "Galerie")
+    # --------------------------------------------------------
+    # CARTES DES FONCTIONNALITÉS
+    # --------------------------------------------------------
+
+    cartes = [
+        (
+            "💬",
+            "Assistant IA",
+            "Discutez et posez vos questions.",
+            "Assistant IA"
+        ),
+        (
+            "🎨",
+            "Générateur d'images",
+            "Créez des images grâce à l'IA.",
+            "Générateur"
+        ),
+        (
+            "🎓",
+            "Espace Révisions",
+            "Apprenez et progressez du collège au doctorat.",
+            "Révisions"
+        ),
+        (
+            "🖼️",
+            "Galerie",
+            "Retrouvez vos créations.",
+            "Galerie"
+        )
     ]
 
     colonnes = st.columns(4, gap="medium")
 
     for i, (icone, titre, description, page) in enumerate(cartes):
+
         with colonnes[i]:
+
             st.markdown(f"""
             <div class="sa-card">
                 <div class="sa-icon">{icone}</div>
@@ -1268,8 +1299,13 @@ if st.session_state.page == "Accueil":
                 key="carte_" + page,
                 use_container_width=True
             ):
+
                 st.session_state.page = page
                 st.rerun()
+
+    # --------------------------------------------------------
+    # ACCÈS AU COMPTE
+    # --------------------------------------------------------
 
     st.markdown("""
     <div class="sa-account">
@@ -1280,15 +1316,24 @@ if st.session_state.page == "Accueil":
     </div>
     """, unsafe_allow_html=True)
 
-    if st.button("Accéder à mon compte →", key="accueil_compte"):
+    if st.button(
+        "Accéder à mon compte →",
+        key="accueil_compte"
+    ):
+
         st.session_state.page = "Compte"
         st.rerun()
+
+    # --------------------------------------------------------
+    # PIED DE PAGE
+    # --------------------------------------------------------
 
     st.markdown("""
     <div class="sa-footer">
         SAINT-AVERTIN GPT · UNE IA AU SERVICE DE NOTRE COMMUNE
     </div>
     """, unsafe_allow_html=True)
+
 
 
 # ============================================================
