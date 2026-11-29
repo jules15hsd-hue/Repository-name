@@ -507,14 +507,15 @@ def calculer(expression):
 
 
 # ==========================================
-# LES quatres ONGLETS
+# LES cinq ONGLETS
 # ==========================================
 
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "💬 Chatbot & Dictionnaire",
     "🎨 Générateur d'images IA",
     "🧮 Calculatrice",
-    "🖼️ Galerie d'images"
+    "🖼️ Galerie d'images",
+    "👤 Mon compte"
 ])
 # ==========================================
 # MEMOIRE DE LA GALERIE D'IMAGES
