@@ -762,6 +762,16 @@ Tu représentes Saint-Avertin GPT.
 """
 
 
+
+MODELE_IA = "@cf/zai-org/glm-4.7-flash"
+
+INSTRUCTIONS_IA = """Tu es Saint-Avertin GPT, un assistant intelligent, sympathique et pédagogique.
+Tu réponds en français, clairement et naturellement.
+Tu peux aider avec les cours, les sciences, les mathématiques, la culture générale et les questions du quotidien.
+Tu adaptes tes explications à l'âge et au niveau de la personne.
+Tu ne prétends jamais connaître une information si tu n'en es pas sûr.
+"""
+
 def appeler_cloudflare_ia(question):
 
     account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
@@ -788,7 +798,6 @@ def appeler_cloudflare_ia(question):
 
     # Ajouter les derniers échanges
     for discussion in st.session_state.historique[-6:]:
-
         messages.append({
             "role": "user",
             "content": discussion["question"][:2000]
@@ -802,24 +811,34 @@ def appeler_cloudflare_ia(question):
     # Ajouter la nouvelle question
     messages.append({
         "role": "user",
-           if not response.ok:
+        "content": question[:4000]
+    })
+
+    donnees = {
+        "messages": messages,
+        "max_completion_tokens": 700,
+        "temperature": 0.6
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=donnees,
+        timeout=90
+    )
+
+    if not response.ok:
         raise RuntimeError(
             f"Cloudflare HTTP {response.status_code} : "
             f"{response.text[:1000]}"
         )
 
     resultat = response.json()
-
-    if not resultat.get("success", True):
-        raise RuntimeError(str(resultat.get("errors", "Erreur Workers AI")))
-
     contenu = resultat.get("result") or resultat
 
-    st.write("🔍 DEBUG CLOUDFLARE :")
-    st.json(contenu.get("choices", []))
-
-    reponse_ia = None
+    # Récupérer la réponse
     choices = contenu.get("choices", [])
+    reponse_ia = None
 
     if choices:
         choix = choices[0]
@@ -827,6 +846,7 @@ def appeler_cloudflare_ia(question):
 
         if isinstance(message, dict):
             reponse_ia = message.get("content")
+
         if not reponse_ia:
             reponse_ia = choix.get("text")
 
@@ -843,6 +863,7 @@ def appeler_cloudflare_ia(question):
         )
 
     return reponse_ia.strip()
+
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
