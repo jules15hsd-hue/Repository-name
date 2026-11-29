@@ -824,23 +824,17 @@ def appeler_cloudflare_ia(question):
             f"{response.text[:1000]}"
         )
 
-       resultat = response.json()
+          resultat = response.json()
 
     if not resultat.get("success", True):
-        raise RuntimeError(
-            str(resultat.get("errors", "Erreur Workers AI"))
-        )
+        raise RuntimeError(str(resultat.get("errors", "Erreur Workers AI")))
 
-    # Récupération du résultat Cloudflare
     contenu = resultat.get("result") or resultat
 
-    # DEBUG : afficher la réponse reçue
     st.write("🔍 DEBUG CLOUDFLARE :")
     st.json(contenu.get("choices", []))
 
     reponse_ia = None
-
-    # Format OpenAI
     choices = contenu.get("choices", [])
 
     if choices:
@@ -853,7 +847,6 @@ def appeler_cloudflare_ia(question):
         if not reponse_ia:
             reponse_ia = choix.get("text")
 
-    # Autres formats possibles
     if not reponse_ia:
         reponse_ia = contenu.get("response")
 
