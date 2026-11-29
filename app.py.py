@@ -1305,12 +1305,14 @@ if st.session_state.page == "Assistant IA":
         "Écris ton message :",
         key="question_chat"
     )
-recherche_web = st.checkbox(
-    "🌐 Activer la recherche Internet",
-    value=False,
-    key="recherche_web_chat",
-    help="L'IA recherchera des informations sur Internet et affichera ses sources."
-)
+
+    recherche_web = st.checkbox(
+        "🌐 Activer la recherche Internet",
+        value=False,
+        key="recherche_web_chat",
+        help="L'IA recherchera des informations sur Internet et affichera ses sources."
+    )
+
     if st.button("Envoyer 🚀", key="envoyer_chat"):
 
         if question.strip():
