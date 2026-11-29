@@ -502,6 +502,12 @@ tab1, tab2, tab3 = st.tabs([
     "🎨 Générateur d'images IA",
     "🧮 Calculatrice"
 ])
+# ==========================================
+# MEMOIRE DE LA GALERIE D'IMAGES
+# ==========================================
+
+if "galerie_images" not in st.session_state:
+    st.session_state.galerie_images = []
 
 # ==========================================
 # ONGLET 1 : CHATBOT
