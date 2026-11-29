@@ -739,13 +739,10 @@ with tab2:
             except KeyError:
                 st.error("Le token HF_TOKEN est introuvable dans les Secrets.")
 
-            except Exception:
-                st.error(
-                    "Impossible de générer l'image. "
-                    "Vérifie ton token, les crédits disponibles "
-                    "et la disponibilité du modèle."
-                )
-
+           except Exception as e:
+    st.error("Erreur détaillée lors de la génération :")
+    st.code(f"{type(e).__name__}: {e}")
+                
 
 # ==========================================
 # ONGLET 3 : CALCULATRICE
