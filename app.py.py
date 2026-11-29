@@ -924,3 +924,118 @@ with tab4:
                     mime="image/png",
                     key=f"galerie_download_{numero}"
                 )
+# ==========================================
+# ONGLET 5 : MON COMPTE
+# ==========================================
+
+with tab5:
+
+    st.header("👤 Mon compte")
+
+    if "utilisateur" not in st.session_state:
+        st.session_state.utilisateur = None
+
+    if st.session_state.utilisateur:
+
+        st.success(
+            f"Connecté avec : {st.session_state.utilisateur.email}"
+        )
+
+        if st.button("🚪 Se déconnecter"):
+
+            supabase.auth.sign_out()
+            st.session_state.utilisateur = None
+            st.rerun()
+
+    else:
+
+        choix = st.radio(
+            "Que souhaites-tu faire ?",
+            ["Créer un compte", "Se connecter"]
+        )
+
+        if choix == "Créer un compte":
+
+            with st.form("formulaire_inscription"):
+
+                email = st.text_input("📧 Adresse e-mail")
+
+                mot_de_passe = st.text_input(
+                    "🔒 Mot de passe",
+                    type="password"
+                )
+
+                confirmation = st.text_input(
+                    "🔒 Confirme ton mot de passe",
+                    type="password"
+                )
+
+                inscription = st.form_submit_button(
+                    "Créer mon compte"
+                )
+
+            if inscription:
+
+                if not email.strip() or not mot_de_passe:
+                    st.warning("Remplis tous les champs.")
+
+                elif len(mot_de_passe) < 8:
+                    st.warning("Le mot de passe doit contenir au moins 8 caractères.")
+
+                elif mot_de_passe != confirmation:
+                    st.error("Les deux mots de passe sont différents.")
+
+                else:
+                    try:
+                        reponse = supabase.auth.sign_up({
+                            "email": email.strip(),
+                            "password": mot_de_passe
+                        })
+
+                        if reponse.session:
+                            st.session_state.utilisateur = reponse.user
+                            st.success("Compte créé avec succès ! 🎉")
+                            st.rerun()
+
+                        else:
+                            st.success(
+                                "Compte créé ! Vérifie tes e-mails "
+                                "pour confirmer ton inscription."
+                            )
+
+                    except Exception as e:
+                        st.error("Impossible de créer le compte.")
+                        st.code(str(e))
+
+        else:
+
+            with st.form("formulaire_connexion"):
+
+                email = st.text_input("📧 Adresse e-mail")
+
+                mot_de_passe = st.text_input(
+                    "🔒 Mot de passe",
+                    type="password"
+                )
+
+                connexion = st.form_submit_button(
+                    "Se connecter"
+                )
+
+            if connexion:
+
+                try:
+                    reponse = supabase.auth.sign_in_with_password({
+                        "email": email.strip(),
+                        "password": mot_de_passe
+                    })
+
+                    st.session_state.utilisateur = reponse.user
+
+                    st.success("Connexion réussie ! 🎉")
+                    st.rerun()
+
+                except Exception:
+                    st.error(
+                        "Adresse e-mail ou mot de passe incorrect."
+                    )
