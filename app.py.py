@@ -82,16 +82,36 @@ FICHIER_LOCAL = "dictionnaire.json"
 FICHIER_GITHUB = "dictionnaire.json"
 
 
+
 # ============================================================
 # 2. DESIGN FUTURISTE VERT
 # ============================================================
 
+st.markdown("""
+<style>
 
 /* =====================================================
-   CORRECTION DU THEME : SUPPRESSION DES BANDES BLANCHES
+   1. FOND GENERAL
    ===================================================== */
 
-/* Fond général des zones Streamlit */
+.stApp {
+    background:
+        radial-gradient(ellipse at 10% 0%, #153b29 0%, transparent 40%),
+        radial-gradient(ellipse at 90% 100%, #102d20 0%, transparent 45%),
+        #070d0a !important;
+    color: #eafff0 !important;
+}
+
+.block-container {
+    max-width: 1350px;
+    padding-top: 2rem;
+    padding-bottom: 4rem;
+}
+
+/* =====================================================
+   2. SUPPRESSION DES BANDES BLANCHES
+   ===================================================== */
+
 [data-testid="stHeader"],
 [data-testid="stToolbar"],
 [data-testid="stDecoration"],
@@ -100,32 +120,117 @@ footer {
     background: transparent !important;
 }
 
-/* Textes généraux */
+header {
+    background: transparent !important;
+}
+
+/* =====================================================
+   3. TEXTES ET TITRES
+   ===================================================== */
+
 .stApp,
 .stApp p,
 .stApp label,
-.stApp span,
 .stApp li,
-.stApp .stMarkdown {
+.stApp [data-testid="stMarkdownContainer"] {
     color: #eafff0;
 }
 
-/* Titres et textes secondaires */
-.stCaption,
+h1, h2, h3 {
+    color: #62f5a1 !important;
+    font-weight: 800 !important;
+    letter-spacing: 1px;
+    text-shadow: 0 0 14px #28d87555;
+}
+
 [data-testid="stCaptionContainer"] {
     color: #a8cbb7 !important;
 }
 
-/* Formulaires et zones de saisie */
-[data-testid="stForm"],
-[data-testid="stForm"] > div {
-    background: #0c1911 !important;
-    border-color: #286d46 !important;
+/* =====================================================
+   4. BARRE LATERALE
+   ===================================================== */
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0d1b13, #07100b) !important;
+    border-right: 1px solid #236b43;
 }
 
-/* Menus déroulants */
+section[data-testid="stSidebar"] * {
+    color: #e4ffed;
+}
+
+/* =====================================================
+   5. BOUTONS
+   ===================================================== */
+
+.stButton > button,
+.stDownloadButton > button,
+.stFormSubmitButton > button {
+    background: linear-gradient(135deg, #123e27, #167c43) !important;
+    color: #ffffff !important;
+    border: 1px solid #39d982 !important;
+    border-radius: 12px !important;
+    padding: 11px 18px;
+    font-weight: 700;
+    box-shadow: 0 0 12px #25e87922;
+    transition: all 0.25s ease;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: linear-gradient(135deg, #1b9c55, #32df80) !important;
+    color: #041009 !important;
+    border: 1px solid #7dffb1 !important;
+    box-shadow: 0 0 22px #38ed8b88;
+    transform: translateY(-2px);
+}
+
+/* =====================================================
+   6. CHAMPS DE SAISIE
+   ===================================================== */
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: #101e16 !important;
+    color: #eafff0 !important;
+    border: 1px solid #286d46 !important;
+    border-radius: 12px !important;
+}
+
+.stTextInput input:focus,
+.stTextArea textarea:focus,
+.stNumberInput input:focus {
+    border: 1px solid #52f59a !important;
+    box-shadow: 0 0 12px #35df8055 !important;
+}
+
+/* =====================================================
+   7. FORMULAIRES ET CARTES
+   ===================================================== */
+
+[data-testid="stForm"] {
+    background: #0c1911 !important;
+    border: 1px solid #286d46 !important;
+    border-radius: 16px;
+    padding: 18px;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(145deg, #122219, #0b1510) !important;
+    border: 1px solid #245e3d !important;
+    border-radius: 18px;
+    box-shadow: 0 0 18px #1ad46c12;
+}
+
+/* =====================================================
+   8. MENUS DEROULANTS
+   ===================================================== */
+
 [data-baseweb="select"] > div {
-    background-color: #101e16 !important;
+    background: #101e16 !important;
     border-color: #286d46 !important;
     color: #eafff0 !important;
 }
@@ -139,16 +244,32 @@ footer {
     color: #eafff0 !important;
 }
 
-/* Champs de saisie */
-.stTextInput input,
-.stTextArea textarea,
-.stNumberInput input {
-    background: #101e16 !important;
-    color: #eafff0 !important;
-    border: 1px solid #286d46 !important;
+/* =====================================================
+   9. ONGLETS
+   ===================================================== */
+
+.stTabs [data-baseweb="tab"] {
+    background: #102016 !important;
+    border-radius: 10px 10px 0 0;
+    color: #c6f5d6 !important;
 }
 
-/* Zones de conversation */
+.stTabs [aria-selected="true"] {
+    background: #1b633b !important;
+    color: #ffffff !important;
+}
+
+/* =====================================================
+   10. MESSAGES ET ALERTES
+   ===================================================== */
+
+div[data-testid="stAlert"] {
+    background: #10251a !important;
+    color: #eafff0 !important;
+    border: 1px solid #2e9b5b !important;
+    border-radius: 14px;
+}
+
 [data-testid="stChatMessage"] {
     background: #102219 !important;
     border: 1px solid #245e3d !important;
@@ -161,14 +282,10 @@ footer {
     border-radius: 14px !important;
 }
 
-/* Messages d'information */
-[data-testid="stAlert"] {
-    background: #10251a !important;
-    color: #eafff0 !important;
-    border: 1px solid #2e9b5b !important;
-}
+/* =====================================================
+   11. IMPORTATION DE FICHIERS
+   ===================================================== */
 
-/* Zone d'importation de fichiers */
 [data-testid="stFileUploader"] {
     background: #102219 !important;
     border: 1px dashed #39b96c !important;
@@ -179,33 +296,194 @@ footer {
     color: #eafff0 !important;
 }
 
-/* Cases à cocher et boutons radio */
+/* =====================================================
+   12. CASES A COCHER ET BOUTONS RADIO
+   ===================================================== */
+
 [data-testid="stCheckbox"] label,
 [data-testid="stRadio"] label {
     color: #eafff0 !important;
 }
 
-/* Tableaux */
+/* =====================================================
+   13. TABLEAUX
+   ===================================================== */
+
 [data-testid="stDataFrame"],
 [data-testid="stTable"] {
     background: #0c1911 !important;
 }
 
-/* Liens */
+/* =====================================================
+   14. LIENS
+   ===================================================== */
+
 .stApp a {
     color: #62f5a1 !important;
 }
 
-/* Boutons secondaires */
-.stDownloadButton > button {
-    background: #123e27 !important;
+/* =====================================================
+   15. SEPARATEURS
+   ===================================================== */
+
+hr {
+    border-color: #286344 !important;
+}
+
+/* =====================================================
+   16. BARRE DE DEFILEMENT
+   ===================================================== */
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #07100b;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #237b49;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #4be58b;
+}
+
+/* =====================================================
+   17. EN-TETE PERSONNALISE
+   ===================================================== */
+
+.sa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    background: linear-gradient(110deg, #071b10, #123b25);
+    border: 1px solid #269653;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    box-shadow: 0 0 22px #25e87922;
+}
+
+.sa-logo {
+    color: #63f5a1;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.sa-sub {
+    color: #a4cbb2;
+    font-size: 13px;
+}
+
+.sa-status {
+    color: #62f5a1;
+    border: 1px solid #35c979;
+    border-radius: 30px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* =====================================================
+   18. PAGE D'ACCUEIL
+   ===================================================== */
+
+.sa-hero {
+    text-align: center;
+    padding: 42px 15px;
+    margin-bottom: 28px;
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 50% 100%, #176b3b66, transparent 65%),
+        linear-gradient(130deg, #0b2115, #102d1c);
+    border: 1px solid #247a49;
+}
+
+.sa-hero h1 {
     color: white !important;
-    border: 1px solid #39d982 !important;
+    font-size: 38px;
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.sa-hero h1 span {
+    color: #50ed91;
+    text-shadow: 0 0 20px #35e87c88;
+}
+
+.sa-hero p {
+    color: #b6d9c2;
+    font-size: 16px;
+}
+
+.sa-hero-label {
+    color: #65f5a1;
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+
+/* =====================================================
+   19. CARTES
+   ===================================================== */
+
+.sa-card {
+    background: linear-gradient(145deg, #143523, #09170f);
+    border: 1px solid #27794a;
+    border-radius: 18px;
+    padding: 20px 10px;
+    text-align: center;
+    min-height: 205px;
+    box-shadow: 0 0 15px #1ce87812;
+}
+
+.sa-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.sa-card h3 {
+    color: #edfff3;
+    font-size: 17px;
+}
+
+.sa-card p {
+    color: #a5c9b2;
+    font-size: 12px;
+}
+
+/* =====================================================
+   20. COMPTE
+   ===================================================== */
+
+.sa-account {
+    background: linear-gradient(100deg, #102c1c, #07170e);
+    border: 1px solid #36b96c;
+    border-radius: 50px;
+    padding: 18px 25px;
+    margin-top: 20px;
+    color: #eafff0;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+/* =====================================================
+   21. PIED DE PAGE
+   ===================================================== */
+
+.sa-footer {
+    text-align: center;
+    color: #82b997;
+    font-size: 12px;
+    margin-top: 25px;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
 
 # ============================================================
 # 3. INITIALISATION DES VARIABLES
