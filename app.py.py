@@ -683,11 +683,11 @@ with tab1:
 
 
 # ==========================================
-# ONGLET 2 : MACHINE LEARNING
+# ONGLET 2 : GENERATEUR D'IMAGES IA
 # ==========================================
 
-
 with tab2:
+
     st.header("🎨 Générateur d'images IA")
 
     st.write("Décris l'image que tu souhaites créer !")
@@ -724,6 +724,7 @@ with tab2:
                 }
 
                 with st.spinner("🎨 Ton image est en cours de création..."):
+
                     response = requests.post(
                         url,
                         headers=headers,
@@ -738,39 +739,27 @@ with tab2:
                 else:
                     resultat = response.json()
 
-                    if resultat.get("success") and resultat.get("result"):
+                    if resultat.get("success") and isinstance(resultat.get("result"), dict) and resultat["result"].get("image"):
+
                         image_base64 = resultat["result"]["image"]
                         image_bytes = base64.b64decode(image_base64)
 
                         st.success("Ton image est prête ! 🎉")
-                        if resultat.get("success") and resultat.get("result"):
-    if isinstance(resultat.get("result"), dict) and "image" in resultat["result"]:
-    image_base64 = resultat["result"]["image"]
-    image_bytes = base64.b64decode(image_base64)
-else:
-    st.error("Cloudflare n'a pas renvoyé d'image.")
-    st.code(str(resultat))
 
-    st.success("Ton image est prête ! 🎉")
+                        st.image(
+                            image_bytes,
+                            caption="Image créée par mon IA",
+                            use_container_width=True
+                        )
 
-    st.image(
-        image_bytes,
-        caption="Image créée par mon IA",
-        use_container_width=True
-    )
+                        st.download_button(
+                            label="📥 Télécharger mon image",
+                            data=image_bytes,
+                            file_name="mon_image_IA.png",
+                            mime="image/png",
+                            use_container_width=True
+                        )
 
-    st.download_button(
-        label="📥 Télécharger mon image",
-        data=image_bytes,
-        file_name="mon_image_IA.png",
-        mime="image/png",
-        use_container_width=True
-    )
-
-else:
-    st.error("La génération n'a pas abouti.")
-    st.code(str(resultat.get("errors", resultat)))
-                    
                     else:
                         st.error("La génération n'a pas abouti.")
                         st.code(str(resultat.get("errors", resultat)))
@@ -782,6 +771,7 @@ else:
                 st.error("Erreur détaillée lors de la génération :")
                 st.code(f"{type(e).__name__}: {e}")
 
+       
 
 # ==========================================
 # ONGLET 3 : CALCULATRICE
