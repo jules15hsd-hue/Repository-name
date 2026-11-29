@@ -1321,22 +1321,22 @@ if st.session_state.page == "Assistant IA":
             message_minuscule = message.lower()
             reponse = None
 
-            # 1. Heure et date
-           if not recherche_web and "heure" in message_minuscule:
+                       # 1. Heure et date
+            if not recherche_web and "heure" in message_minuscule:
                 reponse = (
                     "Il est actuellement "
                     + datetime.datetime.now().strftime("%H:%M:%S")
                 )
 
-           elif not recherche_web and "date" in message_minuscule:
+            elif not recherche_web and "date" in message_minuscule:
                 reponse = (
                     "Nous sommes le "
                     + datetime.datetime.now().strftime("%d/%m/%Y")
                 )
 
             # 2. Réponses apprises manuellement
-           if reponse is None and not recherche_web:
-    reponse = chercher_dans_cerveau(message)
+            if reponse is None and not recherche_web:
+                reponse = chercher_dans_ cerveau(message)
 
             # 3. Recherche dans le dictionnaire
             if reponse is None and not recherche_web:
