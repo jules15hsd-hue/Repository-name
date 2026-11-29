@@ -16,137 +16,132 @@ from supabase import create_client
 # ==========================================
 
 
+
 st.markdown("""
 <style>
 
-/* ===== FOND FUTURISTE ===== */
-
+/* FOND FUTURISTE */
 .stApp {
     background:
-        radial-gradient(ellipse at 15% 10%, rgba(0, 255, 128, 0.13), transparent 35%),
-        radial-gradient(ellipse at 85% 85%, rgba(0, 180, 100, 0.10), transparent 40%),
-        linear-gradient(135deg, #050b09, #091510 55%, #06100b);
-    color: #e8fff0;
+        radial-gradient(ellipse at 10% 0%, #153b29 0%, transparent 40%),
+        radial-gradient(ellipse at 90% 100%, #102d20 0%, transparent 45%),
+        #070d0a;
+    color: #eafff0;
 }
 
-/* ===== CONTENU PRINCIPAL ===== */
-
+/* CONTENU PRINCIPAL */
 .block-container {
     max-width: 1350px;
-    padding-top: 2.5rem;
+    padding-top: 2rem;
     padding-bottom: 4rem;
 }
 
-/* ===== TITRES ===== */
-
-h1 {
-    color: #69ffad !important;
+/* TITRES */
+h1, h2, h3 {
+    color: #62f5a1 !important;
     font-weight: 800 !important;
-    letter-spacing: -1px;
-    text-shadow: 0 0 18px rgba(0, 255, 128, 0.35);
+    letter-spacing: 1px;
+    text-shadow: 0 0 14px #28d87555;
 }
 
-h2, h3 {
-    color: #9affc2 !important;
-    font-weight: 700 !important;
-}
-
-/* ===== BARRE LATERALE ===== */
-
+/* BARRE LATÉRALE */
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #07130d, #0b1c12);
-    border-right: 1px solid rgba(65, 255, 145, 0.25);
+    background: linear-gradient(180deg, #0d1b13, #07100b);
+    border-right: 1px solid #236b43;
 }
 
-section[data-testid="stSidebar"] h1 {
-    color: #54ff9b !important;
-    text-shadow: 0 0 15px #00ff8055;
+section[data-testid="stSidebar"] * {
+    color: #e4ffed;
 }
 
-/* ===== BOUTONS ===== */
-
+/* BOUTONS */
 .stButton > button {
-    background: linear-gradient(135deg, #087a43, #13c76b);
+    background: linear-gradient(135deg, #123e27, #167c43);
     color: white;
-    border: 1px solid #42ff9b66;
+    border: 1px solid #39d982;
     border-radius: 12px;
     padding: 11px 18px;
     font-weight: 700;
-    box-shadow: 0 0 12px rgba(0, 255, 128, 0.12);
+    box-shadow: 0 0 12px #25e87922;
     transition: all 0.25s ease;
 }
 
 .stButton > button:hover {
-    background: linear-gradient(135deg, #0ca957, #42ff9b);
-    color: #03150b;
-    border: 1px solid #8affbd;
-    box-shadow: 0 0 22px rgba(0, 255, 128, 0.4);
+    background: linear-gradient(135deg, #1b9c55, #32df80);
+    color: #041009;
+    border: 1px solid #7dffb1;
+    box-shadow: 0 0 22px #38ed8b88;
     transform: translateY(-2px);
 }
 
-/* ===== CHAMPS DE TEXTE ===== */
-
+/* CHAMPS DE TEXTE */
 .stTextInput input,
-.stTextArea textarea,
-.stNumberInput input {
-    background-color: #0c1b13 !important;
-    color: #eafff1 !important;
-    border: 1px solid #286744 !important;
+.stTextArea textarea {
+    background: #101e16 !important;
+    color: #eafff0 !important;
+    border: 1px solid #286d46 !important;
     border-radius: 12px !important;
 }
 
 .stTextInput input:focus,
 .stTextArea textarea:focus {
-    border: 1px solid #50ff9b !important;
-    box-shadow: 0 0 12px #00ff8033 !important;
+    border: 1px solid #52f59a !important;
+    box-shadow: 0 0 12px #35df8055 !important;
 }
 
-/* ===== CARTES ET CONTENEURS ===== */
-
+/* CARTES ET CONTENEURS */
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(15, 35, 24, 0.75);
-    border: 1px solid rgba(66, 255, 145, 0.20);
+    background: linear-gradient(145deg, #122219, #0b1510);
+    border: 1px solid #245e3d;
     border-radius: 18px;
-    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 0 18px #1ad46c12;
 }
 
-/* ===== SEPARATEURS ===== */
-
-hr {
-    border-color: #245c3b;
+/* ONGLETS SI ENCORE UTILISÉS */
+.stTabs [data-baseweb="tab"] {
+    background: #102016;
+    border-radius: 10px 10px 0 0;
+    color: #c6f5d6;
 }
 
-/* ===== MESSAGES ===== */
+.stTabs [aria-selected="true"] {
+    background: #1b633b !important;
+    color: white !important;
+}
 
+/* MESSAGES */
 div[data-testid="stAlert"] {
-    background: rgba(15, 45, 28, 0.85);
-    border: 1px solid #36b87566;
+    background: #10251a;
+    border: 1px solid #2e9b5b;
     border-radius: 14px;
 }
 
-/* ===== LISTES ET TEXTE ===== */
-
-p, label, li {
-    color: #d6f5e1;
+/* SÉPARATEURS */
+hr {
+    border-color: #286344;
 }
 
-/* ===== SCROLLBAR ===== */
-
+/* SCROLLBAR */
 ::-webkit-scrollbar {
     width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #07110b;
+    background: #07100b;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #16834b;
+    background: #237b49;
     border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #42ff9b;
+    background: #4be58b;
+}
+
+/* ANIMATION DOUCE */
+.stMarkdown, .stButton, [data-testid="stVerticalBlock"] {
+    transition: 0.25s ease;
 }
 
 </style>
