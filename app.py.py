@@ -1337,6 +1337,7 @@ if st.session_state.page == "Calculatrice":
         except Exception:
             st.error("Calcul invalide ou opération non autorisée.")
 
+
 # ==========================================
 # ONGLET 4 : GALERIE PERSONNELLE
 # ==========================================
@@ -1359,37 +1360,19 @@ if st.session_state.page == "Galerie":
         st.subheader("🎨 Mes créations IA")
 
         if not st.session_state.galerie_images:
-
-            st.info(
-                "Aucune image pour le moment. "
-                "Génère ta première image ! 🎨"
-            )
+            st.info("Aucune image pour le moment. Génère ta première image ! 🎨")
 
         else:
-
-            st.write(
-                f"{len(st.session_state.galerie_images)} image(s)"
-            )
+            st.write(f"{len(st.session_state.galerie_images)} image(s)")
 
             for numero, element in enumerate(
                 reversed(st.session_state.galerie_images),
                 start=1
             ):
-
                 with st.container(border=True):
-
-                    st.image(
-                        element["image"],
-                        use_container_width=True
-                    )
-
-                    st.write(
-                        "**Description :**",
-                        element["description"]
-                    )
-
+                    st.image(element["image"], use_container_width=True)
+                    st.write("**Description :**", element["description"])
                     st.write("**Style :**", element["style"])
-
                     st.caption("Créée le " + element["date"])
 
                     st.download_button(
@@ -1410,57 +1393,37 @@ if st.session_state.page == "Galerie":
 
         if st.session_state.utilisateur is None:
 
-            st.info(
-                "Connecte-toi à ton compte pour retrouver "
-                "tes conversations sauvegardées."
-            )
+            st.info("Connecte-toi à ton compte pour retrouver tes conversations sauvegardées.")
 
-            # Historique de la session actuelle
-            for discussion in reversed(
-                st.session_state.historique
-            ):
-
+            for discussion in reversed(st.session_state.historique):
                 with st.container(border=True):
-
                     st.markdown("**🙋 Toi :**")
                     st.write(discussion["question"])
-
                     st.markdown("**🤖 Saint-Avertin GPT :**")
                     st.markdown(discussion["reponse"])
 
         else:
 
             try:
-
                 conversations = charger_conversations()
 
                 if not conversations:
-
-                    st.info(
-                        "Tu n'as pas encore de conversations enregistrées."
-                    )
+                    st.info("Tu n'as pas encore de conversations enregistrées.")
 
                 else:
-
-                    st.success(
-                        f"{len(conversations)} conversation(s) retrouvée(s)."
-                    )
+                    st.success(f"{len(conversations)} conversation(s) retrouvée(s).")
 
                     for discussion in conversations:
+                        with st.container(border=True):
+                            st.caption("📅 " + str(discussion["created_at"]))
+                            st.markdown("**🙋 Toi :**")
+                            st.write(discussion["question"])
+                            st.markdown("**🤖 Saint-Avertin GPT :**")
+                            st.markdown(discussion["reponse"])
 
-                        
-for discussion in conversations:
-    with st.container(border=True):
-        st.caption(
-            "📅 " + str(discussion["created_at"])
-        )
-
-        st.markdown("**🙋 Toi :**")
-        st.write(discussion["question"])
-
-        st.markdown("**🤖 Saint-Avertin GPT :**")
-        st.markdown(discussion["reponse"])
-
+            except Exception as erreur:
+                st.error("Impossible de charger ton historique.")
+                st.code(str(erreur))
                 
 # ==========================================
 # ONGLET 5 : MON COMPTE
