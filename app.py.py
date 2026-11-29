@@ -1467,7 +1467,7 @@ if st.session_state.page == "Galerie":
                 )
                 st.code(str(erreur))
 
-                )
+                
 # ==========================================
 # ONGLET 5 : MON COMPTE
 # ==========================================
