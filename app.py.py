@@ -2298,206 +2298,97 @@ if st.session_state.page == "Révisions":
 
 if st.session_state.page == "Galerie":
 
-    st.header("🖼️ Mon espace personnel")
+    st.header("🖼️ Ma galerie personnelle")
 
-   onglet_profil, onglet_images, onglet_conversations, onglet_parametres = st.tabs([
-    "👤 Mon profil",
-    "🖼️ Mes images",
-    "💬 Mes conversations",
-    "⚙️ Paramètres"
-])
+    st.markdown("""
+    <div class="sa-account">
+        🎨 &nbsp; MES CRÉATIONS IA
+        <span style="float:right;color:#62f5a1;">
+            ESPACE PERSONNEL
+        </span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.write("Retrouve ici toutes les images générées pendant ta session.")
+
+    st.divider()
 
     # --------------------------------------------------------
-    # MON PROFIL
+    # VÉRIFICATION DE LA GALERIE
     # --------------------------------------------------------
 
-    with onglet_profil:
+    if "galerie_images" not in st.session_state:
+        st.session_state.galerie_images = []
 
-        st.subheader("👤 Mon profil personnel")
+    # --------------------------------------------------------
+    # AFFICHAGE DES IMAGES
+    # --------------------------------------------------------
 
-        profil = charger_profil()
+    if not st.session_state.galerie_images:
 
-        if profil is None:
-            st.warning("Impossible de charger ton profil.")
+        st.info(
+            "Aucune image pour le moment. "
+            "Va dans le générateur pour créer ta première image ! 🎨"
+        )
 
-        else:
+        if st.button("🎨 Ouvrir le générateur d'images"):
+            st.session_state.page = "Générateur"
+            st.rerun()
 
-            st.success("Ton espace personnel est actif ! 🌿")
+    else:
 
-            pseudo_actuel = profil.get(
-                "pseudo",
-                "Utilisateur"
-            )
+        st.success(
+            f"✨ {len(st.session_state.galerie_images)} image(s) dans ta galerie"
+        )
 
-            avatar_actuel = profil.get("avatar_url")
+        for numero, element in enumerate(
+            reversed(st.session_state.galerie_images),
+            start=1
+        ):
 
-            st.markdown("### ✨ Personnalisation")
+            with st.container(border=True):
 
-            with st.form("formulaire_profil"):
+                st.markdown(f"### 🖼️ Création n°{numero}")
 
-                nouveau_pseudo = st.text_input(
-                    "Ton pseudo",
-                    value=pseudo_actuel,
-                    max_chars=30
-                )
-
-                st.caption(
-                    "Ton pseudo sera affiché dans Saint-Avertin GPT."
-                )
-
-                sauvegarder = st.form_submit_button(
-                    "💾 Enregistrer mon profil",
+                st.image(
+                    element["image"],
                     use_container_width=True
                 )
 
-            if sauvegarder:
-
-                if not nouveau_pseudo.strip():
-
-                    st.warning("Choisis un pseudo.")
-
-                elif sauvegarder_profil(
-                    nouveau_pseudo,
-                    avatar_actuel
-                ):
-
-                    st.success("Profil mis à jour ! 🎉")
-                    st.rerun()
-
-            st.divider()
-
-            st.markdown("### 📧 Informations du compte")
-
-            st.write(
-                "Adresse e-mail :",
-                st.session_state.utilisateur.email
-            )
-
-            st.write(
-                "Pseudo actuel :",
-                pseudo_actuel
-            )
-
-
-    # --------------------------------------------------------
-    # MES IMAGES
-    # --------------------------------------------------------
-
-    with onglet_images:
-
-        st.subheader("🎨 Mes créations IA")
-
-        if not st.session_state.galerie_images:
-
-            st.info(
-                "Aucune image pour le moment. "
-                "Génère ta première image ! 🎨"
-            )
-
-        else:
-
-            st.write(
-                f"{len(st.session_state.galerie_images)} image(s)"
-            )
-
-            for numero, element in enumerate(
-                reversed(st.session_state.galerie_images),
-                start=1
-            ):
-
-                with st.container(border=True):
-
-                    st.image(
-                        element["image"],
-                        use_container_width=True
-                    )
-
-                    st.write(
-                        "**Description :**",
-                        element["description"]
-                    )
-
-                    st.write(
-                        "**Style :**",
-                        element["style"]
-                    )
-
-                    st.caption(
-                        "Créée le " + element["date"]
-                    )
-
-                    st.download_button(
-                        "📥 Télécharger",
-                        data=element["image"],
-                        file_name=f"image_{numero}.png",
-                        mime="image/png",
-                        key=f"galerie_download_{numero}"
-                    )
-
-    # --------------------------------------------------------
-    # MES CONVERSATIONS
-    # --------------------------------------------------------
-
-    with onglet_conversations:
-
-        st.subheader("💬 Mon historique avec l'IA")
-
-        if st.session_state.utilisateur is None:
-
-            st.info(
-                "Connecte-toi à ton compte pour retrouver "
-                "tes conversations sauvegardées."
-            )
-
-            for discussion in reversed(
-                st.session_state.historique
-            ):
-
-                with st.container(border=True):
-
-                    st.markdown("**🙋 Toi :**")
-                    st.write(discussion["question"])
-
-                    st.markdown("**🤖 Saint-Avertin GPT :**")
-                    st.markdown(discussion["reponse"])
-
-        else:
-
-            try:
-                conversations = charger_conversations()
-
-                if not conversations:
-
-                    st.info(
-                        "Tu n'as pas encore de conversations enregistrées."
-                    )
-
-                else:
-
-                    st.success(
-                        f"{len(conversations)} conversation(s) retrouvée(s)."
-                    )
-
-                    for discussion in conversations:
-
-                        with st.container(border=True):
-
-                            st.caption(
-                                "📅 " + str(discussion["created_at"])
-                            )
-
-                            st.markdown("**🙋 Toi :**")
-                            st.write(discussion["question"])
-
-                            st.markdown("**🤖 Saint-Avertin GPT :**")
-                            st.markdown(discussion["reponse"])
-
-            except Exception as erreur:
-
-                st.error(
-                    "Impossible de charger ton historique."
+                st.write(
+                    "**Description :**",
+                    element.get("description", "Aucune description")
                 )
-                st.code(str(erreur))
+
+                st.write(
+                    "**Style :**",
+                    element.get("style", "Non précisé")
+                )
+
+                st.caption(
+                    "📅 Créée le " + str(element.get("date", "Date inconnue"))
+                )
+
+                st.download_button(
+                    "📥 Télécharger l'image",
+                    data=element["image"],
+                    file_name=f"saint_avertin_gpt_{numero}.png",
+                    mime="image/png",
+                    key=f"galerie_download_{numero}",
+                    use_container_width=True
+                )
+
+    st.divider()
+
+    # --------------------------------------------------------
+    # RETOUR AU GÉNÉRATEUR
+    # --------------------------------------------------------
+
+    if st.button("🎨 Créer une nouvelle image", use_container_width=True):
+
+        st.session_state.page = "Générateur"
+        st.rerun()
+
 
 
 # ============================================================
@@ -2507,6 +2398,15 @@ if st.session_state.page == "Galerie":
 if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
+
+    st.markdown("""
+    <div class="sa-account">
+        🌿 &nbsp; SAINT-AVERTIN GPT
+        <span style="float:right;color:#62f5a1;">
+            ESPACE PERSONNEL
+        </span>
+    </div>
+    """, unsafe_allow_html=True)
 
     # --------------------------------------------------------
     # VÉRIFICATION DE SUPABASE
@@ -2525,66 +2425,312 @@ if st.session_state.page == "Compte":
 
     elif st.session_state.utilisateur is not None:
 
+        utilisateur = st.session_state.utilisateur
+
         email_utilisateur = getattr(
-            st.session_state.utilisateur,
+            utilisateur,
             "email",
             "Adresse inconnue"
         )
 
-        st.success(
-            f"✅ Connecté avec : {email_utilisateur}"
-        )
+        st.success(f"✅ Connecté avec : {email_utilisateur}")
 
-        st.markdown("""
-        <div class="sa-account">
-            🌿 Bienvenue dans ton espace personnel !
-            <br>
-            <span style="color:#62f5a1;">
-                Ton compte Saint-Avertin GPT est actif.
-            </span>
-        </div>
-        """, unsafe_allow_html=True)
+        st.write(
+            "Bienvenue dans ton espace personnel !"
+        )
 
         st.divider()
 
-        st.markdown("### 🔐 Gestion de ton compte")
+        # ----------------------------------------------------
+        # CRÉATION DES ONGLETS
+        # ----------------------------------------------------
 
-        st.write(
-            "Tu es actuellement connecté à ton espace personnel."
-        )
+        onglet_profil, onglet_images, onglet_conversations, onglet_parametres = st.tabs([
+            "👤 Mon profil",
+            "🖼️ Mes images",
+            "💬 Mes conversations",
+            "⚙️ Paramètres"
+        ])
 
-        if st.button(
-            "🚪 Se déconnecter",
-            key="bouton_deconnexion",
-            use_container_width=True
-        ):
+        # ====================================================
+        # ONGLET 1 : MON PROFIL
+        # ====================================================
 
-            # Déconnexion Supabase
-            try:
-                supabase.auth.sign_out()
-            except Exception:
-                pass
+        with onglet_profil:
 
-            # Suppression du cookie
-            try:
-                cookie_manager.delete(
-                    "sa_refresh_token",
-                    key="deconnexion_cookie"
+            st.subheader("👤 Mon profil personnel")
+
+            profil = charger_profil()
+
+            if profil is None:
+
+                st.warning(
+                    "Impossible de charger ton profil. "
+                    "Vérifie la table profils dans Supabase."
                 )
-            except Exception:
-                pass
 
-            # Attendre la suppression effective du cookie
-            with st.spinner("🔐 Déconnexion en cours..."):
-                time.sleep(1.5)
+            else:
 
-            # Nettoyage de la session locale
-            st.session_state.utilisateur = None
-            st.session_state.historique = []
+                pseudo_actuel = profil.get(
+                    "pseudo",
+                    "Utilisateur"
+                )
 
-            st.success("Tu es maintenant déconnecté.")
+                st.markdown("""
+                <div class="sa-account">
+                    ✨ &nbsp; PERSONNALISATION DU PROFIL
+                </div>
+                """, unsafe_allow_html=True)
 
-            st.rerun()
+                with st.form("formulaire_profil"):
+
+                    nouveau_pseudo = st.text_input(
+                        "Ton pseudo",
+                        value=pseudo_actuel,
+                        max_chars=30,
+                        help="Ce pseudo sera affiché dans ton espace personnel."
+                    )
+
+                    sauvegarder = st.form_submit_button(
+                        "💾 Enregistrer mon profil",
+                        use_container_width=True
+                    )
+
+                if sauvegarder:
+
+                    if not nouveau_pseudo.strip():
+
+                        st.warning(
+                            "Tu dois choisir un pseudo."
+                        )
+
+                    elif sauvegarder_profil(
+                        nouveau_pseudo,
+                        profil.get("avatar_url")
+                    ):
+
+                        st.success(
+                            "Ton profil a été mis à jour ! 🎉"
+                        )
+
+                        st.rerun()
+
+                st.divider()
+
+                st.markdown("### 📧 Informations du compte")
+
+                st.write(
+                    "**Adresse e-mail :**",
+                    email_utilisateur
+                )
+
+                st.write(
+                    "**Pseudo actuel :**",
+                    pseudo_actuel
+                )
+
+        # ====================================================
+        # ONGLET 2 : MES IMAGES
+        # ====================================================
+
+        with onglet_images:
+
+            st.subheader("🎨 Mes créations IA")
+
+            if "galerie_images" not in st.session_state:
+                st.session_state.galerie_images = []
+
+            images = st.session_state.galerie_images
+
+            if not images:
+
+                st.info(
+                    "Tu n'as pas encore créé d'image. "
+                    "Rends-toi dans le générateur pour commencer !"
+                )
+
+            else:
+
+                st.success(
+                    f"✨ {len(images)} image(s) dans ta galerie."
+                )
+
+                for numero, element in enumerate(
+                    reversed(images),
+                    start=1
+                ):
+
+                    with st.container(border=True):
+
+                        st.markdown(
+                            f"### 🖼️ Création n°{numero}"
+                        )
+
+                        st.image(
+                            element["image"],
+                            use_container_width=True
+                        )
+
+                        st.write(
+                            "**Description :**",
+                            element.get(
+                                "description",
+                                "Non renseignée"
+                            )
+                        )
+
+                        st.write(
+                            "**Style :**",
+                            element.get(
+                                "style",
+                                "Non renseigné"
+                            )
+                        )
+
+                        st.caption(
+                            "📅 Créée le "
+                            + str(element.get("date", "Date inconnue"))
+                        )
+
+                        st.download_button(
+                            "📥 Télécharger",
+                            data=element["image"],
+                            file_name=f"saint_avertin_gpt_{numero}.png",
+                            mime="image/png",
+                            key=f"compte_image_{numero}",
+                            use_container_width=True
+                        )
+
+        # ====================================================
+        # ONGLET 3 : MES CONVERSATIONS
+        # ====================================================
+
+        with onglet_conversations:
+
+            st.subheader("💬 Mon historique avec l'IA")
+
+            try:
+
+                conversations = charger_conversations()
+
+                if not conversations:
+
+                    st.info(
+                        "Tu n'as pas encore de conversations enregistrées."
+                    )
+
+                else:
+
+                    st.success(
+                        f"✨ {len(conversations)} conversation(s) retrouvée(s)."
+                    )
+
+                    for numero, discussion in enumerate(
+                        conversations,
+                        start=1
+                    ):
+
+                        with st.container(border=True):
+
+                            st.markdown(
+                                f"### 💬 Conversation n°{numero}"
+                            )
+
+                            st.caption(
+                                "📅 "
+                                + str(discussion.get(
+                                    "created_at",
+                                    "Date inconnue"
+                                ))
+                            )
+
+                            st.markdown("**🙋 Toi :**")
+
+                            st.write(
+                                discussion.get(
+                                    "question",
+                                    ""
+                                )
+                            )
+
+                            st.markdown(
+                                "**🤖 Saint-Avertin GPT :**"
+                            )
+
+                            st.markdown(
+                                discussion.get(
+                                    "reponse",
+                                    ""
+                                )
+                            )
+
+            except Exception as erreur:
+
+                st.error(
+                    "Impossible de charger ton historique."
+                )
+
+                st.caption(str(erreur)[:500])
+
+        # ====================================================
+        # ONGLET 4 : PARAMÈTRES
+        # ====================================================
+
+        with onglet_parametres:
+
+            st.subheader("⚙️ Paramètres du compte")
+
+            st.markdown("""
+            <div class="sa-account">
+                🔐 &nbsp; SÉCURITÉ ET COMPTE
+            </div>
+            """, unsafe_allow_html=True)
+
+            st.write(
+                "**Adresse e-mail du compte :**"
+            )
+
+            st.code(email_utilisateur)
+
+            st.divider()
+
+            st.markdown("### 🚪 Déconnexion")
+
+            st.write(
+                "Tu peux te déconnecter de ton compte "
+                "Saint-Avertin GPT à tout moment."
+            )
+
+            if st.button(
+                "🚪 Se déconnecter",
+                key="bouton_deconnexion",
+                use_container_width=True
+            ):
+
+                # Déconnexion Supabase
+                try:
+                    supabase.auth.sign_out()
+                except Exception:
+                    pass
+
+                # Suppression du cookie
+                try:
+                    cookie_manager.delete(
+                        "sa_refresh_token",
+                        key="deconnexion_cookie"
+                    )
+                except Exception:
+                    pass
+
+                # Nettoyage de la session locale
+                st.session_state.utilisateur = None
+                st.session_state.historique = []
+
+                st.success(
+                    "Tu es maintenant déconnecté."
+                )
+
+                st.rerun()
 
     # --------------------------------------------------------
     # UTILISATEUR NON CONNECTÉ
@@ -2592,18 +2738,13 @@ if st.session_state.page == "Compte":
 
     else:
 
-        st.markdown("""
-        <div class="sa-account">
-            🌿 Bienvenue sur Saint-Avertin GPT !
-            <br>
-            <span style="color:#62f5a1;">
-                Connecte-toi ou crée ton compte personnel.
-            </span>
-        </div>
-        """, unsafe_allow_html=True)
+        st.info(
+            "Connecte-toi ou crée un compte pour accéder "
+            "à ton espace personnel."
+        )
 
         choix = st.radio(
-            "Que souhaites-tu faire ?",
+            "Choisis une option :",
             ["Créer un compte", "Se connecter"],
             horizontal=True,
             key="choix_authentification"
@@ -2668,10 +2809,8 @@ if st.session_state.page == "Compte":
 
                         if reponse.session and reponse.user:
 
-                            # Enregistrer l'utilisateur
                             st.session_state.utilisateur = reponse.user
 
-                            # Enregistrer le jeton de renouvellement
                             cookie_manager.set(
                                 "sa_refresh_token",
                                 reponse.session.refresh_token,
@@ -2684,12 +2823,6 @@ if st.session_state.page == "Compte":
                                 same_site="lax",
                                 key="inscription_cookie"
                             )
-
-                            # Laisser le navigateur enregistrer le cookie
-                            with st.spinner(
-                                "🔐 Préparation de ton espace personnel..."
-                            ):
-                                time.sleep(1.5)
 
                             st.success(
                                 "Compte créé avec succès ! 🎉"
@@ -2763,10 +2896,8 @@ if st.session_state.page == "Compte":
                                 "Le jeton de renouvellement est absent."
                             )
 
-                        # Enregistrer l'utilisateur dans Streamlit
                         st.session_state.utilisateur = reponse.user
 
-                        # Enregistrer le jeton dans le navigateur
                         cookie_manager.set(
                             "sa_refresh_token",
                             reponse.session.refresh_token,
@@ -2779,12 +2910,6 @@ if st.session_state.page == "Compte":
                             same_site="lax",
                             key="connexion_cookie"
                         )
-
-                        # Attendre la fin de l'écriture du cookie
-                        with st.spinner(
-                            "🔐 Mémorisation de ta connexion..."
-                        ):
-                            time.sleep(1.5)
 
                         st.success(
                             "Connexion réussie ! 🎉"
@@ -2799,6 +2924,11 @@ if st.session_state.page == "Compte":
                         )
 
                         st.caption(str(erreur)[:500])
+
+
+# ============================================================
+# FIN DE LA SECTION 23
+# ============================================================
 
 
 # ============================================================
