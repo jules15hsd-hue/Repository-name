@@ -727,6 +727,7 @@ def chercher_dans_cerveau(question):
 
     return None
 
+
 # ============================================================
 # 12 BIS. INTELLIGENCE ARTIFICIELLE CLOUDFLARE
 # ============================================================
@@ -751,8 +752,7 @@ TON COMPORTEMENT :
 - Adapte tes explications à l'âge et au niveau de la personne.
 - Utilise des exemples lorsque cela aide.
 - Structure les réponses longues avec des titres et des listes.
-- Ne prétends jamais avoir accès à Internet ou à des informations
-  en temps réel si tu ne les as pas réellement consultées.
+- Ne prétends jamais avoir accès à Internet si ce n'est pas le cas.
 - Si tu ne connais pas une information, dis-le honnêtement.
 - Ne fabrique jamais de sources, de chiffres ou de faits.
 - Pour les calculs, vérifie soigneusement les résultats.
@@ -761,37 +761,108 @@ TON COMPORTEMENT :
 Tu représentes Saint-Avertin GPT.
 """
 
-reponse_ia = contenu.get("response")
 
-# Vérifier le format generated_text
-if not reponse_ia:
-    reponse_ia = contenu.get("generated_text")
+def appeler_cloudflare_ia(question):
 
-# Vérifier le format choices
-if not reponse_ia and contenu.get("choices"):
+    account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
+    api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
-    choix = contenu["choices"][0]
-    message_ia = choix.get("message", {})
-
-    reponse_ia = message_ia.get("content")
-
-# Vérifier que la réponse est bien du texte
-if isinstance(reponse_ia, list):
-
-    reponse_ia = " ".join(
-        element.get("text", "")
-        for element in reponse_ia
-        if isinstance(element, dict)
+    url = (
+        "https://api.cloudflare.com/client/v4/accounts/"
+        + account_id
+        + "/ai/run/"
+        + MODELE_IA
     )
 
-if not isinstance(reponse_ia, str) or not reponse_ia.strip():
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json"
+    }
 
-    raise RuntimeError(
-        "Réponse Cloudflare introuvable. "
-        f"Champs reçus : {list(contenu.keys())}"
+    messages = [
+        {
+            "role": "system",
+            "content": INSTRUCTIONS_IA
+        }
+    ]
+
+    # Ajouter les derniers échanges
+    for discussion in st.session_state.historique[-6:]:
+
+        messages.append({
+            "role": "user",
+            "content": discussion["question"][:2000]
+        })
+
+        messages.append({
+            "role": "assistant",
+            "content": discussion["reponse"][:3000]
+        })
+
+    # Ajouter la nouvelle question
+    messages.append({
+        "role": "user",
+        "content": question[:4000]
+    })
+
+    donnees = {
+        "messages": messages,
+        "max_completion_tokens": 700,
+        "temperature": 0.6
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=donnees,
+        timeout=90
     )
 
-return reponse_ia.strip()
+    if not response.ok:
+        raise RuntimeError(
+            f"Cloudflare HTTP {response.status_code} : "
+            f"{response.text[:1000]}"
+        )
+
+    resultat = response.json()
+
+    if not resultat.get("success", True):
+        raise RuntimeError(
+            str(resultat.get("errors", "Erreur Workers AI"))
+        )
+
+    contenu = resultat.get("result") or {}
+
+    # Récupérer la réponse du modèle
+    reponse_ia = contenu.get("response")
+
+    if not reponse_ia:
+        reponse_ia = contenu.get("generated_text")
+
+    if not reponse_ia and contenu.get("choices"):
+
+        choix = contenu["choices"][0]
+        message_ia = choix.get("message", {})
+
+        reponse_ia = message_ia.get("content")
+
+    # Vérifier le format de la réponse
+    if isinstance(reponse_ia, list):
+
+        reponse_ia = " ".join(
+            element.get("text", "")
+            for element in reponse_ia
+            if isinstance(element, dict)
+        )
+
+    if not isinstance(reponse_ia, str) or not reponse_ia.strip():
+
+        raise RuntimeError(
+            "Réponse Cloudflare introuvable. "
+            f"Champs reçus : {list(contenu.keys())}"
+        )
+
+    return reponse_ia.strip()
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
