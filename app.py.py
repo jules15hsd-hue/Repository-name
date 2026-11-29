@@ -761,89 +761,37 @@ TON COMPORTEMENT :
 Tu représentes Saint-Avertin GPT.
 """
 
-def appeler_cloudflare_ia(question):
+reponse_ia = contenu.get("response")
 
-    account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
-    api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
+# Vérifier le format generated_text
+if not reponse_ia:
+    reponse_ia = contenu.get("generated_text")
 
-    url = (
-        "https://api.cloudflare.com/client/v4/accounts/"
-        + account_id
-        + "/ai/run/"
-        + MODELE_IA
+# Vérifier le format choices
+if not reponse_ia and contenu.get("choices"):
+
+    choix = contenu["choices"][0]
+    message_ia = choix.get("message", {})
+
+    reponse_ia = message_ia.get("content")
+
+# Vérifier que la réponse est bien du texte
+if isinstance(reponse_ia, list):
+
+    reponse_ia = " ".join(
+        element.get("text", "")
+        for element in reponse_ia
+        if isinstance(element, dict)
     )
 
-    headers = {
-        "Authorization": f"Bearer {api_token}",
-        "Content-Type": "application/json"
-    }
+if not isinstance(reponse_ia, str) or not reponse_ia.strip():
 
-    messages = [
-        {
-            "role": "system",
-            "content": INSTRUCTIONS_IA
-        }
-    ]
-
-    # Ajouter les derniers échanges pour garder le contexte
-    for discussion in st.session_state.historique[-6:]:
-
-        messages.append({
-            "role": "user",
-            "content": discussion["question"][:2000]
-        })
-
-        messages.append({
-            "role": "assistant",
-            "content": discussion["reponse"][:3000]
-        })
-
-    # Ajouter la nouvelle question
-    messages.append({
-        "role": "user",
-        "content": question[:4000]
-    })
-
-    donnees = {
-        "messages": messages,
-        "max_completion_tokens": 700,
-        "temperature": 0.6
-    }
-
-    response = requests.post(
-        url,
-        headers=headers,
-        json=donnees,
-        timeout=90
+    raise RuntimeError(
+        "Réponse Cloudflare introuvable. "
+        f"Champs reçus : {list(contenu.keys())}"
     )
 
-    if not response.ok:
-        raise RuntimeError(
-            f"Cloudflare HTTP {response.status_code} : "
-            f"{response.text[:1000]}"
-        )
-
-    resultat = response.json()
-
-    if not resultat.get("success", True):
-        raise RuntimeError(
-            str(resultat.get("errors", "Erreur Workers AI"))
-        )
-
-    contenu = resultat.get("result") or {}
-
-    reponse_ia = (
-        contenu.get("response")
-        or contenu.get("generated_text")
-    )
-
-    if not reponse_ia:
-        raise RuntimeError(
-            "Le modèle n'a pas renvoyé de réponse exploitable."
-        )
-
-    return reponse_ia.strip()
-
+return reponse_ia.strip()
 
 # ============================================================
 # 13. CALCULATRICE SÉCURISÉE
