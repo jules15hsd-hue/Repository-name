@@ -1682,8 +1682,7 @@ if st.session_state.page == "Galerie":
 
                 st.error("Impossible de charger ton historique.")
                 st.code(str(erreur))
-
-
+                
 # ============================================================
 # 21. MON COMPTE
 # ============================================================
@@ -1692,6 +1691,7 @@ if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
 
+    # Vérification de la connexion Supabase
     if not supabase_disponible:
 
         st.error(
@@ -1699,13 +1699,14 @@ if st.session_state.page == "Compte":
             "Vérifie les secrets SUPABASE_URL et SUPABASE_KEY."
         )
 
+    # UTILISATEUR CONNECTÉ
     elif st.session_state.utilisateur:
 
         st.success(
             f"Connecté avec : {st.session_state.utilisateur.email}"
         )
 
-               if st.button("🚪 Se déconnecter"):
+        if st.button("🚪 Se déconnecter"):
 
             try:
                 supabase.auth.sign_out()
@@ -1713,22 +1714,30 @@ if st.session_state.page == "Compte":
             except Exception:
                 pass
 
-            cookie_manager.delete(
-                "sa_refresh_token",
-                key="deconnexion_cookie"
-            )
+            try:
+                cookie_manager.delete(
+                    "sa_refresh_token",
+                    key="deconnexion_cookie"
+                )
+
+            except Exception:
+                pass
 
             st.session_state.utilisateur = None
             st.rerun()
 
+    # UTILISATEUR NON CONNECTÉ
     else:
-        # Le code de connexion et d'inscription continue ici
+
         choix = st.radio(
             "Que souhaites-tu faire ?",
             ["Créer un compte", "Se connecter"]
         )
 
-        # Inscription
+        # ----------------------------------------------------
+        # INSCRIPTION
+        # ----------------------------------------------------
+
         if choix == "Créer un compte":
 
             with st.form("formulaire_inscription"):
@@ -1776,21 +1785,19 @@ if st.session_state.page == "Compte":
 
                         if reponse.session:
 
-                            if reponse.session:
+                            st.session_state.utilisateur = reponse.user
 
-    st.session_state.utilisateur = reponse.user
+                            cookie_manager.set(
+                                "sa_refresh_token",
+                                reponse.session.refresh_token,
+                                expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                                secure=True,
+                                same_site="lax",
+                                key="inscription_cookie"
+                            )
 
-    cookie_manager.set(
-        "sa_refresh_token",
-        reponse.session.refresh_token,
-        expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
-        secure=True,
-        same_site="lax",
-        key="inscription_cookie"
-    )
-
-    st.success("Compte créé avec succès ! 🎉")
-    st.rerun()
+                            st.success("Compte créé avec succès ! 🎉")
+                            st.rerun()
 
                         else:
 
@@ -1804,8 +1811,10 @@ if st.session_state.page == "Compte":
                         st.error("Impossible de créer le compte.")
                         st.code(str(erreur))
 
+        # ----------------------------------------------------
+        # CONNEXION
+        # ----------------------------------------------------
 
-        # Connexion
         else:
 
             with st.form("formulaire_connexion"):
@@ -1830,24 +1839,27 @@ if st.session_state.page == "Compte":
                         "password": mot_de_passe
                     })
 
-                   st.session_state.utilisateur = reponse.user
+                    st.session_state.utilisateur = reponse.user
 
-if reponse.session:
+                    if reponse.session:
 
-    cookie_manager.set(
-        "sa_refresh_token",
-        reponse.session.refresh_token,
-        expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
-        secure=True,
-        same_site="lax",
-        key="sauvegarder_session"
-    )
+                        cookie_manager.set(
+                            "sa_refresh_token",
+                            reponse.session.refresh_token,
+                            expires_at=datetime.datetime.now() + datetime.timedelta(days=7),
+                            secure=True,
+                            same_site="lax",
+                            key="sauvegarder_session"
+                        )
 
-st.success("Connexion réussie ! 🎉")
-st.rerun()
+                    st.success("Connexion réussie ! 🎉")
+                    st.rerun()
 
                 except Exception:
 
                     st.error(
                         "Adresse e-mail ou mot de passe incorrect."
                     )
+
+
+
