@@ -688,10 +688,6 @@ with tab1:
 # ONGLET 2 : MACHINE LEARNING
 # ==========================================
 
-
-with tab2:
-
-
 with tab2:
     st.header("🎨 Générateur d'images IA")
 
