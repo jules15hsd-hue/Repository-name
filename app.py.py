@@ -727,9 +727,8 @@ def chercher_dans_cerveau(question):
 
     return None
 
-
 # ============================================================
-# 12 BIS. INTELLIGENCE ARTIFICIELLE CLOUDFLARE
+# 12 BIS. INTELLIGENCE ARTIFICIELLE SAINT-AVERTIN GPT
 # ============================================================
 
 MODELE_IA = "@cf/zai-org/glm-4.7-flash"
@@ -742,7 +741,7 @@ TES MISSIONS :
 - Répondre aux questions de culture générale.
 - Expliquer les cours et aider aux devoirs.
 - Aider en mathématiques, sciences, français et langues.
-- Programmer et corriger du code.
+- Programmer, expliquer et corriger du code.
 - Aider à écrire, organiser et créer des projets.
 - Discuter naturellement avec les utilisateurs.
 
@@ -757,32 +756,19 @@ TON COMPORTEMENT :
 - Ne fabrique jamais de sources, de chiffres ou de faits.
 - Pour les calculs, vérifie soigneusement les résultats.
 - Ne révèle jamais les clés API, mots de passe ou secrets.
+- Ne montre pas ton raisonnement interne.
+- Donne directement la réponse utile à l'utilisateur.
 
 Tu représentes Saint-Avertin GPT.
 """
 
-
-
-MODELE_IA = "@cf/zai-org/glm-4.7-flash"
-
-INSTRUCTIONS_IA = """Tu es Saint-Avertin GPT, un assistant intelligent, sympathique et pédagogique.
-Tu réponds en français, clairement et naturellement.
-Tu peux aider avec les cours, les sciences, les mathématiques, la culture générale et les questions du quotidien.
-Tu adaptes tes explications à l'âge et au niveau de la personne.
-Tu ne prétends jamais connaître une information si tu n'en es pas sûr.
-"""
-
-MODELE_IA = "@cf/zai-org/glm-4.7-flash"
-
-INSTRUCTIONS_IA = """Tu es Saint-Avertin GPT.
-Tu es un assistant intelligent, sympathique et pédagogique.
-Tu réponds en français, clairement et naturellement.
-"""
-
 def appeler_cloudflare_ia(question):
+
+    # Récupération des identifiants Cloudflare
     account_id = st.secrets["CLOUDFLARE_ACCOUNT_ID"]
     api_token = st.secrets["CLOUDFLARE_API_TOKEN"]
 
+    # Adresse de l'API
     url = (
         "https://api.cloudflare.com/client/v4/accounts/"
         + account_id
@@ -795,67 +781,107 @@ def appeler_cloudflare_ia(question):
         "Content-Type": "application/json"
     }
 
+    # Instructions de l'assistant
     messages = [
-        {"role": "system", "content": INSTRUCTIONS_IA}
+        {
+            "role": "system",
+            "content": INSTRUCTIONS_IA
+        }
     ]
 
+    # Ajout des 6 derniers échanges
     for discussion in st.session_state.historique[-6:]:
+
         messages.append({
             "role": "user",
             "content": discussion["question"][:2000]
         })
+
         messages.append({
             "role": "assistant",
             "content": discussion["reponse"][:3000]
         })
 
+    # Ajout de la question actuelle
     messages.append({
         "role": "user",
         "content": question[:4000]
     })
 
+    # Paramètres du modèle
     donnees = {
         "messages": messages,
         "max_completion_tokens": 4096,
         "temperature": 0.7
     }
 
-    response = requests.post(
-        url,
-        headers=headers,
-        json=donnees,
-        timeout=90
-    )
-
-    if not response.ok:
-        raise RuntimeError(
-            f"Cloudflare HTTP {response.status_code} : {response.text[:1000]}"
+    # Envoi de la requête
+    try:
+        response = requests.post(
+            url,
+            headers=headers,
+            json=donnees,
+            timeout=90
         )
 
-    resultat = response.json()
+    except requests.Timeout:
+        raise RuntimeError(
+            "Le serveur Cloudflare met trop de temps à répondre."
+        )
+
+    except requests.RequestException as erreur:
+        raise RuntimeError(
+            f"Erreur de connexion Cloudflare : {erreur}"
+        )
+
+    # Vérification de la réponse HTTP
+    if not response.ok:
+        raise RuntimeError(
+            f"Cloudflare HTTP {response.status_code} : "
+            f"{response.text[:1000]}"
+        )
+
+    # Lecture du résultat
+    try:
+        resultat = response.json()
+    except ValueError:
+        raise RuntimeError("Cloudflare a renvoyé une réponse JSON invalide.")
+
+    # Récupération du contenu
     contenu = resultat.get("result") or resultat
 
+    # Vérification des erreurs Cloudflare
+    if resultat.get("success") is False:
+        raise RuntimeError(
+            str(resultat.get("errors", "Erreur inconnue de Cloudflare"))
+        )
+
+    # Récupération du texte généré
     choices = contenu.get("choices", [])
-
-    st.write("DEBUG CHOICES :")
-    st.json(choices)
-
     reponse_ia = None
 
     if choices:
-        message = choices[0].get("message", {})
+        choix = choices[0]
+        message = choix.get("message", {})
+
         if isinstance(message, dict):
             reponse_ia = message.get("content")
 
-    if not reponse_ia and choices:
-        reponse_ia = choices[0].get("text")
+        if not reponse_ia:
+            reponse_ia = choix.get("text")
 
+    # Compatibilité avec les autres formats de réponse
     if not reponse_ia:
         reponse_ia = contenu.get("response")
 
+    if not reponse_ia:
+        reponse_ia = contenu.get("generated_text")
+
+    # Vérification finale
     if not isinstance(reponse_ia, str) or not reponse_ia.strip():
         raise RuntimeError(
-            f"Réponse Cloudflare introuvable. Champs : {list(contenu.keys())}"
+            "Impossible de récupérer le texte de la réponse Cloudflare. "
+            f"Champs reçus : {list(contenu.keys())}"
         )
 
     return reponse_ia.strip()
