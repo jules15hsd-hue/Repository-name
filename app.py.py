@@ -348,6 +348,7 @@ def rechercher_definition(mot):
 # APPRENTISSAGE AUTOMATIQUE
 # ==========================================
 
+
 def apprendre_definition(resultat):
 
     mot = resultat["mot"].strip().lower()
@@ -363,6 +364,33 @@ def apprendre_definition(resultat):
 
     for numero, definition in enumerate(definitions, 1):
         texte += f"{numero}. {definition}\n\n"
+
+    if resultat.get("prononciation"):
+        texte += (
+            f"Prononciation : {resultat['prononciation']}\n\n"
+        )
+
+    if resultat.get("exemples"):
+        texte += "Exemples :\n"
+
+        for exemple in resultat["exemples"]:
+            texte += f"- {exemple}\n"
+
+        texte += "\n"
+
+    if resultat.get("formes"):
+        texte += "Autres formes :\n"
+
+        for forme in resultat["formes"]:
+            texte += f"- {forme}\n"
+
+        texte += "\n"
+
+    if resultat.get("traductions"):
+        texte += "Traductions :\n"
+
+        for traduction in resultat["traductions"]:
+            texte += f"- {traduction}\n"
 
     dictionnaire[mot] = texte.strip()
 
