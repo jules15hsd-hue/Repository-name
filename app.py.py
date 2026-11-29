@@ -171,6 +171,48 @@ if "supabase_client" not in st.session_state:
     )
 
 supabase = st.session_state.supabase_client
+
+# ==========================================
+# HISTORIQUE DES CONVERSATIONS SUPABASE
+# ==========================================
+
+if "utilisateur" not in st.session_state:
+    st.session_state.utilisateur = None
+
+
+def enregistrer_conversation(question, reponse):
+
+    utilisateur = st.session_state.utilisateur
+
+    if utilisateur is None:
+        return False
+
+    supabase.table("historique_conversations").insert({
+        "user_id": utilisateur.id,
+        "question": question,
+        "reponse": reponse
+    }).execute()
+
+    return True
+
+
+def charger_conversations():
+
+    utilisateur = st.session_state.utilisateur
+
+    if utilisateur is None:
+        return []
+
+    resultat = (
+        supabase.table("historique_conversations")
+        .select("*")
+        .eq("user_id", utilisateur.id)
+        .order("created_at", desc=True)
+        .execute()
+    )
+
+    return resultat.data or []
+
 # ==========================================
 # CONFIGURATION
 # ==========================================
@@ -1038,10 +1080,24 @@ if st.session_state.page == "Assistant IA":
                             "Tu peux me l'apprendre ci-dessous !"
                         )
 
-            st.session_state.historique.append({
-                "question": message,
-                "reponse": reponse
-            })
+           
+st.session_state.historique.append({
+    "question": message,
+    "reponse": reponse
+})
+
+# Sauvegarde permanente dans Supabase
+if st.session_state.utilisateur:
+
+    try:
+        enregistrer_conversation(message, reponse)
+
+    except Exception as erreur:
+        st.warning(
+            "Impossible de sauvegarder cette conversation : "
+            + str(erreur)
+        )
+
 
     # HISTORIQUE
 
@@ -1280,46 +1336,137 @@ if st.session_state.page == "Calculatrice":
 
         except Exception:
             st.error("Calcul invalide ou opération non autorisée.")
+
 # ==========================================
-# ONGLET 4 : GALERIE D'IMAGES
+# ONGLET 4 : GALERIE PERSONNELLE
 # ==========================================
 
 if st.session_state.page == "Galerie":
 
-    st.header("🖼️ Ma galerie d'images")
+    st.header("🖼️ Mon espace personnel")
 
-    if not st.session_state.galerie_images:
+    onglet_images, onglet_conversations = st.tabs([
+        "🖼️ Mes images",
+        "💬 Mes conversations"
+    ])
 
-        st.info("Aucune image pour le moment. Génère ta première image ! 🎨")
+    # ======================================
+    # PARTIE 1 : IMAGES
+    # ======================================
 
-    else:
+    with onglet_images:
 
-        st.write(
-            f"{len(st.session_state.galerie_images)} image(s) dans ta galerie."
-        )
+        st.subheader("🎨 Mes créations IA")
 
-        for numero, element in enumerate(
-            reversed(st.session_state.galerie_images),
-            start=1
-        ):
+        if not st.session_state.galerie_images:
 
-            with st.container(border=True):
+            st.info(
+                "Aucune image pour le moment. "
+                "Génère ta première image ! 🎨"
+            )
 
-                st.image(
-                    element["image"],
-                    use_container_width=True
+        else:
+
+            st.write(
+                f"{len(st.session_state.galerie_images)} image(s)"
+            )
+
+            for numero, element in enumerate(
+                reversed(st.session_state.galerie_images),
+                start=1
+            ):
+
+                with st.container(border=True):
+
+                    st.image(
+                        element["image"],
+                        use_container_width=True
+                    )
+
+                    st.write(
+                        "**Description :**",
+                        element["description"]
+                    )
+
+                    st.write("**Style :**", element["style"])
+
+                    st.caption("Créée le " + element["date"])
+
+                    st.download_button(
+                        "📥 Télécharger",
+                        data=element["image"],
+                        file_name=f"image_{numero}.png",
+                        mime="image/png",
+                        key=f"galerie_download_{numero}"
+                    )
+
+    # ======================================
+    # PARTIE 2 : CONVERSATIONS
+    # ======================================
+
+    with onglet_conversations:
+
+        st.subheader("💬 Mon historique avec l'IA")
+
+        if st.session_state.utilisateur is None:
+
+            st.info(
+                "Connecte-toi à ton compte pour retrouver "
+                "tes conversations sauvegardées."
+            )
+
+            # Historique de la session actuelle
+            for discussion in reversed(
+                st.session_state.historique
+            ):
+
+                with st.container(border=True):
+
+                    st.markdown("**🙋 Toi :**")
+                    st.write(discussion["question"])
+
+                    st.markdown("**🤖 Saint-Avertin GPT :**")
+                    st.markdown(discussion["reponse"])
+
+        else:
+
+            try:
+
+                conversations = charger_conversations()
+
+                if not conversations:
+
+                    st.info(
+                        "Tu n'as pas encore de conversations enregistrées."
+                    )
+
+                else:
+
+                    st.success(
+                        f"{len(conversations)} conversation(s) retrouvée(s)."
+                    )
+
+                    for discussion in conversations:
+
+                        with st.container(border=True):
+
+                            st.caption(
+                                "📅 " + str(discussion["created_at"])
+                            )
+
+                            st.markdown("**🙋 Toi :**")
+                            st.write(discussion["question"])
+
+                            st.markdown("**🤖 Saint-Avertin GPT :**")
+                            st.markdown(discussion["reponse"])
+
+            except Exception as erreur:
+
+                st.error(
+                    "Impossible de charger ton historique."
                 )
+                st.code(str(erreur))
 
-                st.write("**Description :**", element["description"])
-                st.write("**Style :**", element["style"])
-                st.caption("Créée le " + element["date"])
-
-                st.download_button(
-                    "📥 Télécharger",
-                    data=element["image"],
-                    file_name=f"image_{numero}.png",
-                    mime="image/png",
-                    key=f"galerie_download_{numero}"
                 )
 # ==========================================
 # ONGLET 5 : MON COMPTE
