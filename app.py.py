@@ -832,6 +832,8 @@ def appeler_cloudflare_ia(question):
         )
 
     contenu = resultat.get("result") or {}
+        st.write("🔍 DEBUG CLOUDFLARE :")
+    st.json(contenu.get("choices", []))
 
         # Récupérer la réponse du modèle
     reponse_ia = contenu.get("response")
