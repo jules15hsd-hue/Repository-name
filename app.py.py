@@ -744,10 +744,19 @@ with tab2:
 
                         st.success("Ton image est prête ! 🎉")
                         st.image(
-                            image_bytes,
-                            caption="Image créée par mon IA",
-                            use_container_width=True
-                        )
+    image_bytes,
+    caption="Image créée par mon IA",
+    use_container_width=True
+)
+
+st.download_button(
+    label="📥 Télécharger mon image",
+    data=image_bytes,
+    file_name="mon_image_IA.png",
+    mime="image/png",
+    use_container_width=True
+)
+                    
                     else:
                         st.error("La génération n'a pas abouti.")
                         st.code(str(resultat.get("errors", resultat)))
