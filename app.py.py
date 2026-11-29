@@ -1705,23 +1705,24 @@ if st.session_state.page == "Compte":
             f"Connecté avec : {st.session_state.utilisateur.email}"
         )
 
-       if st.button("🚪 Se déconnecter"):
+               if st.button("🚪 Se déconnecter"):
 
-    try:
-        supabase.auth.sign_out()
+            try:
+                supabase.auth.sign_out()
 
-    except Exception:
-        pass
+            except Exception:
+                pass
 
-    cookie_manager.delete(
-        "sa_refresh_token",
-        key="deconnexion_cookie"
-    )
+            cookie_manager.delete(
+                "sa_refresh_token",
+                key="deconnexion_cookie"
+            )
 
-    st.session_state.utilisateur = None
-    st.rerun()
+            st.session_state.utilisateur = None
+            st.rerun()
+
     else:
-
+        # Le code de connexion et d'inscription continue ici
         choix = st.radio(
             "Que souhaites-tu faire ?",
             ["Créer un compte", "Se connecter"]
