@@ -1000,6 +1000,21 @@ if st.session_state.page == "Assistant IA":
             else:
 
                 reponse = chercher_dans_cerveau(message)
+                
+            st.session_state.historique.append({
+                "question": message,
+                "reponse": reponse
+            })
+
+            if st.session_state.utilisateur:
+                try:
+                    enregistrer_conversation(message, reponse)
+                except Exception as erreur:
+                    st.warning(
+                        "Impossible de sauvegarder cette conversation : "
+                        + str(erreur)
+                    )
+
 
                 if reponse is None:
 
