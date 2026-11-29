@@ -1,26 +1,42 @@
+
 import base64
-import streamlit as st
-import json
-import requests
-import difflib
-import datetime
 import ast
 import operator
+import json
 import re
+import datetime
+import difflib
 from urllib.parse import quote
 from html import unescape
-from sklearn.tree import DecisionTreeClassifier
+
+import requests
+import streamlit as st
 from supabase import create_client
-# ==========================================
-# DESIGN SAINT-AVERTIN GPT
-# ==========================================
 
 
+# ============================================================
+# 1. CONFIGURATION GÉNÉRALE
+# ============================================================
+
+st.set_page_config(
+    page_title="Saint-Avertin GPT",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+HEADERS = {"User-Agent": "Saint-Avertin-GPT/1.0"}
+FICHIER_LOCAL = "dictionnaire.json"
+FICHIER_GITHUB = "dictionnaire.json"
+
+
+# ============================================================
+# 2. DESIGN FUTURISTE VERT
+# ============================================================
 
 st.markdown("""
 <style>
 
-/* FOND FUTURISTE */
 .stApp {
     background:
         radial-gradient(ellipse at 10% 0%, #153b29 0%, transparent 40%),
@@ -29,14 +45,12 @@ st.markdown("""
     color: #eafff0;
 }
 
-/* CONTENU PRINCIPAL */
 .block-container {
     max-width: 1350px;
     padding-top: 2rem;
     padding-bottom: 4rem;
 }
 
-/* TITRES */
 h1, h2, h3 {
     color: #62f5a1 !important;
     font-weight: 800 !important;
@@ -44,7 +58,6 @@ h1, h2, h3 {
     text-shadow: 0 0 14px #28d87555;
 }
 
-/* BARRE LATÉRALE */
 section[data-testid="stSidebar"] {
     background: linear-gradient(180deg, #0d1b13, #07100b);
     border-right: 1px solid #236b43;
@@ -54,7 +67,6 @@ section[data-testid="stSidebar"] * {
     color: #e4ffed;
 }
 
-/* BOUTONS */
 .stButton > button {
     background: linear-gradient(135deg, #123e27, #167c43);
     color: white;
@@ -74,7 +86,6 @@ section[data-testid="stSidebar"] * {
     transform: translateY(-2px);
 }
 
-/* CHAMPS DE TEXTE */
 .stTextInput input,
 .stTextArea textarea {
     background: #101e16 !important;
@@ -89,7 +100,6 @@ section[data-testid="stSidebar"] * {
     box-shadow: 0 0 12px #35df8055 !important;
 }
 
-/* CARTES ET CONTENEURS */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(145deg, #122219, #0b1510);
     border: 1px solid #245e3d;
@@ -97,7 +107,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-shadow: 0 0 18px #1ad46c12;
 }
 
-/* ONGLETS SI ENCORE UTILISÉS */
 .stTabs [data-baseweb="tab"] {
     background: #102016;
     border-radius: 10px 10px 0 0;
@@ -109,19 +118,16 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     color: white !important;
 }
 
-/* MESSAGES */
 div[data-testid="stAlert"] {
     background: #10251a;
     border: 1px solid #2e9b5b;
     border-radius: 14px;
 }
 
-/* SÉPARATEURS */
 hr {
     border-color: #286344;
 }
 
-/* SCROLLBAR */
 ::-webkit-scrollbar {
     width: 8px;
 }
@@ -139,52 +145,181 @@ hr {
     background: #4be58b;
 }
 
-/* ANIMATION DOUCE */
-.stMarkdown, .stButton, [data-testid="stVerticalBlock"] {
-    transition: 0.25s ease;
+.sa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    background: linear-gradient(110deg, #071b10, #123b25);
+    border: 1px solid #269653;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    box-shadow: 0 0 22px #25e87922;
+}
+
+.sa-logo {
+    color: #63f5a1;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.sa-sub {
+    color: #a4cbb2;
+    font-size: 13px;
+}
+
+.sa-status {
+    color: #62f5a1;
+    border: 1px solid #35c979;
+    border-radius: 30px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.sa-hero {
+    text-align: center;
+    padding: 42px 15px;
+    margin-bottom: 28px;
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 50% 100%, #176b3b66, transparent 65%),
+        linear-gradient(130deg, #0b2115, #102d1c);
+    border: 1px solid #247a49;
+}
+
+.sa-hero h1 {
+    color: white !important;
+    font-size: 38px;
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.sa-hero h1 span {
+    color: #50ed91;
+    text-shadow: 0 0 20px #35e87c88;
+}
+
+.sa-hero p {
+    color: #b6d9c2;
+    font-size: 16px;
+}
+
+.sa-hero-label {
+    color: #65f5a1;
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+
+.sa-card {
+    background: linear-gradient(145deg, #143523, #09170f);
+    border: 1px solid #27794a;
+    border-radius: 18px;
+    padding: 20px 10px;
+    text-align: center;
+    min-height: 205px;
+    box-shadow: 0 0 15px #1ce87812;
+}
+
+.sa-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.sa-card h3 {
+    color: #edfff3;
+    font-size: 17px;
+}
+
+.sa-card p {
+    color: #a5c9b2;
+    font-size: 12px;
+}
+
+.sa-account {
+    background: linear-gradient(100deg, #102c1c, #07170e);
+    border: 1px solid #36b96c;
+    border-radius: 50px;
+    padding: 18px 25px;
+    margin-top: 20px;
+    color: #eafff0;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.sa-footer {
+    text-align: center;
+    color: #82b997;
+    font-size: 12px;
+    margin-top: 25px;
 }
 
 </style>
 """, unsafe_allow_html=True)
-# ==========================================
-# NAVIGATION ET BOUTON RETOUR
-# ==========================================
 
-if "page" not in st.session_state:
-    st.session_state.page = "Accueil"
 
-if st.session_state.page != "Accueil":
+# ============================================================
+# 3. INITIALISATION DES VARIABLES
+# ============================================================
 
-    if st.button("← Retour à l'accueil", key="bouton_retour"):
-        st.session_state.page = "Accueil"
-        st.rerun()
+def initialiser_session():
 
-# ==========================================
-# CONNEXION A SUPABASE
-# ==========================================
+    valeurs = {
+        "page": "Accueil",
+        "utilisateur": None,
+        "historique": [],
+        "galerie_images": [],
+        "cerveau": {
+            "bonjour": "Bonjour ! Comment vas-tu ?",
+            "salut": "Salut ! Que puis-je faire pour toi ?",
+            "comment vas-tu": "Très bien, merci ! Et toi ?",
+            "qui es-tu": "Je suis Saint-Avertin GPT, une intelligence artificielle créée en Python.",
+            "merci": "Avec plaisir !",
+            "au revoir": "À bientôt !"
+        }
+    }
 
-if "supabase_client" not in st.session_state:
+    for cle, valeur in valeurs.items():
+        if cle not in st.session_state:
+            st.session_state[cle] = valeur
 
-    st.session_state.supabase_client = create_client(
+
+initialiser_session()
+
+
+# ============================================================
+# 4. CONNEXION SUPABASE
+# ============================================================
+
+@st.cache_resource
+def creer_client_supabase():
+
+    return create_client(
         st.secrets["SUPABASE_URL"],
         st.secrets["SUPABASE_KEY"]
     )
 
-supabase = st.session_state.supabase_client
 
-# ==========================================
-# HISTORIQUE DES CONVERSATIONS SUPABASE
-# ==========================================
+try:
+    supabase = creer_client_supabase()
+    supabase_disponible = True
 
-if "utilisateur" not in st.session_state:
-    st.session_state.utilisateur = None
+except Exception as erreur:
+    supabase = None
+    supabase_disponible = False
 
+
+# ============================================================
+# 5. HISTORIQUE DES CONVERSATIONS
+# ============================================================
 
 def enregistrer_conversation(question, reponse):
 
     utilisateur = st.session_state.utilisateur
 
-    if utilisateur is None:
+    if utilisateur is None or not supabase_disponible:
         return False
 
     supabase.table("historique_conversations").insert({
@@ -200,7 +335,7 @@ def charger_conversations():
 
     utilisateur = st.session_state.utilisateur
 
-    if utilisateur is None:
+    if utilisateur is None or not supabase_disponible:
         return []
 
     resultat = (
@@ -213,56 +348,26 @@ def charger_conversations():
 
     return resultat.data or []
 
-# ==========================================
-# CONFIGURATION
-# ==========================================
 
-st.set_page_config(
-    page_title="Mon Intelligence Artificielle",
-    page_icon="🧠",
-    layout="wide"
-)
-
-st.title("🧠 Mon Intelligence Artificielle")
-st.caption("Une IA avec mémoire, dictionnaire, machine learning et calculatrice.")
-
-HEADERS = {"User-Agent": "MonIA-Dictionnaire/3.0"}
-FICHIER_LOCAL = "dictionnaire.json"
-FICHIER_GITHUB = "dictionnaire.json"
-
-# ==========================================
-# MEMOIRE DU CHATBOT
-# ==========================================
-
-if "cerveau" not in st.session_state:
-    st.session_state.cerveau = {
-        "bonjour": "Bonjour ! Comment vas-tu ?",
-        "salut": "Salut ! Que puis-je faire pour toi ?",
-        "comment vas-tu": "Très bien, merci ! Et toi ?",
-        "qui es-tu": "Je suis une intelligence artificielle créée en Python.",
-        "merci": "Avec plaisir !",
-        "au revoir": "À bientôt !"
-    }
-
-if "historique" not in st.session_state:
-    st.session_state.historique = []
-
-# ==========================================
-# CONNEXION GITHUB
-# ==========================================
+# ============================================================
+# 6. CONNEXION GITHUB
+# ============================================================
 
 def configuration_github():
+
     try:
         return {
             "token": st.secrets["GITHUB_TOKEN"],
             "repo": st.secrets["GITHUB_REPO"],
             "branch": st.secrets.get("GITHUB_BRANCH", "main")
         }
+
     except Exception:
         return None
 
 
 def url_github():
+
     config = configuration_github()
 
     if not config:
@@ -277,7 +382,11 @@ def url_github():
 
 
 def entetes_github():
+
     config = configuration_github()
+
+    if not config:
+        return {}
 
     return {
         "Authorization": f"Bearer {config['token']}",
@@ -286,16 +395,16 @@ def entetes_github():
     }
 
 
-# ==========================================
-# CHARGEMENT DU DICTIONNAIRE
-# ==========================================
-
+# ============================================================
+# 7. CHARGEMENT DU DICTIONNAIRE
+# ============================================================
 
 def charger_dictionnaire():
 
     url = url_github()
 
     if url:
+
         try:
             config = configuration_github()
 
@@ -307,44 +416,46 @@ def charger_dictionnaire():
             )
 
             if response.status_code == 200:
+
                 contenu = response.json()
 
                 donnees = base64.b64decode(
                     contenu["content"]
                 ).decode("utf-8")
 
-                return json.loads(donnees)
+                resultat = json.loads(donnees)
 
-            elif response.status_code == 404:
-                st.warning(
-                    "GitHub : fichier dictionnaire.json introuvable (404)."
-                )
+                if isinstance(resultat, dict):
+                    return resultat
 
-            else:
+            elif response.status_code != 404:
                 st.warning(
-                    f"GitHub : erreur HTTP {response.status_code}. "
-                    f"{response.text[:300]}"
+                    f"GitHub : erreur HTTP {response.status_code}"
                 )
 
         except Exception as erreur:
-            st.warning(
-                f"Erreur de chargement GitHub : {erreur}"
-            )
+            st.warning(f"Erreur GitHub : {erreur}")
 
     try:
         with open(FICHIER_LOCAL, "r", encoding="utf-8") as fichier:
-            return json.load(fichier)
 
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+            resultat = json.load(fichier)
+
+            if isinstance(resultat, dict):
+                return resultat
+
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+
+    return {}
 
 
 dictionnaire = charger_dictionnaire()
 
 
-# ==========================================
-# SAUVEGARDE DU DICTIONNAIRE
-# ==========================================
+# ============================================================
+# 8. SAUVEGARDE DU DICTIONNAIRE
+# ============================================================
 
 def sauvegarder_dictionnaire():
 
@@ -357,6 +468,7 @@ def sauvegarder_dictionnaire():
     try:
         with open(FICHIER_LOCAL, "w", encoding="utf-8") as fichier:
             fichier.write(contenu)
+
     except OSError:
         pass
 
@@ -379,11 +491,12 @@ def sauvegarder_dictionnaire():
 
         if response.status_code == 200:
             sha = response.json().get("sha")
+
         elif response.status_code != 404:
             return False
 
         donnees = {
-            "message": "Mise à jour du dictionnaire de mon IA",
+            "message": "Mise à jour du dictionnaire Saint-Avertin GPT",
             "content": base64.b64encode(
                 contenu.encode("utf-8")
             ).decode("utf-8"),
@@ -406,21 +519,9 @@ def sauvegarder_dictionnaire():
         return False
 
 
-# ==========================================
-# NETTOYAGE DES ANCIENNES DEFINITIONS
-# ==========================================
-
-# Supprimer l'ancienne traduction anglaise incorrecte
-ancienne_definition = dictionnaire.get("ornithorynque", "")
-
-if "platypus" in str(ancienne_definition).lower():
-    del dictionnaire["ornithorynque"]
-    sauvegarder_dictionnaire()
-
-
-# ==========================================
-# RECHERCHE DANS LE DICTIONNAIRE
-# ==========================================
+# ============================================================
+# 9. RECHERCHE DANS LE DICTIONNAIRE
+# ============================================================
 
 def chercher_dictionnaire(mot):
 
@@ -444,10 +545,6 @@ def chercher_dictionnaire(mot):
     return None
 
 
-# ==========================================
-# NETTOYAGE DES DEFINITIONS
-# ==========================================
-
 def nettoyer_definition(texte):
 
     texte = re.sub(r"<[^>]+>", " ", str(texte))
@@ -457,13 +554,11 @@ def nettoyer_definition(texte):
     return texte
 
 
-# ==========================================
-# RECHERCHE SUR INTERNET
-# ==========================================
+# ============================================================
+# 10. RECHERCHE DE DÉFINITIONS SUR INTERNET
+# ============================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
-
-
 def rechercher_definition(mot):
 
     mot = re.sub(r"\s+", " ", mot.strip())
@@ -472,6 +567,7 @@ def rechercher_definition(mot):
         return None
 
     try:
+
         url = (
             "https://api.wiktapi.dev/v1/fr/word/"
             + quote(mot, safe="")
@@ -491,10 +587,10 @@ def rechercher_definition(mot):
 
         definitions = []
         exemples = []
-        traductions = []
         nature = ""
         prononciation = ""
         formes = []
+        traductions = []
 
         for entree in data.get("entries", []):
 
@@ -556,11 +652,9 @@ def rechercher_definition(mot):
         return None
 
 
-
-# ==========================================
-# APPRENTISSAGE AUTOMATIQUE
-# ==========================================
-
+# ============================================================
+# 11. APPRENTISSAGE DU DICTIONNAIRE
+# ============================================================
 
 def apprendre_definition(resultat):
 
@@ -610,9 +704,9 @@ def apprendre_definition(resultat):
     return sauvegarder_dictionnaire()
 
 
-# ==========================================
-# CERVEAU DU CHATBOT
-# ==========================================
+# ============================================================
+# 12. CERVEAU DU CHATBOT
+# ============================================================
 
 def chercher_dans_cerveau(question):
 
@@ -634,9 +728,9 @@ def chercher_dans_cerveau(question):
     return None
 
 
-# ==========================================
-# CALCULATRICE SECURISEE
-# ==========================================
+# ============================================================
+# 13. CALCULATRICE SÉCURISÉE
+# ============================================================
 
 OPERATEURS = {
     ast.Add: operator.add,
@@ -661,6 +755,7 @@ def calculer(expression):
             return evaluer(noeud.body)
 
         if isinstance(noeud, ast.Constant):
+
             if type(noeud.value) in (int, float):
                 return noeud.value
 
@@ -696,25 +791,17 @@ def calculer(expression):
     return evaluer(arbre)
 
 
-# ==========================================
-# LES cinq ONGLETS
-# ==========================================
-
-
-
-# ==========================================
-# SAINT-AVERTIN GPT - ACCUEIL FUTURISTE
-# ==========================================
-
-if "page" not in st.session_state:
-    st.session_state.page = "Accueil"
-    # ==========================================
-# IMAGE DE FOND
-# ==========================================
+# ============================================================
+# 14. IMAGE DE FOND OPTIONNELLE
+# ============================================================
 
 try:
+
     with open("fond.jpg", "rb") as fichier:
-        fond_base64 = base64.b64encode(fichier.read()).decode("utf-8")
+
+        fond_base64 = base64.b64encode(
+            fichier.read()
+        ).decode("utf-8")
 
     st.markdown(f"""
     <style>
@@ -725,7 +812,6 @@ try:
                 rgba(3, 12, 7, 0.88)
             ),
             url("data:image/jpeg;base64,{fond_base64}");
-
         background-size: cover;
         background-position: center;
         background-attachment: fixed;
@@ -735,155 +821,26 @@ try:
     """, unsafe_allow_html=True)
 
 except FileNotFoundError:
-    st.warning("Image de fond introuvable.")
+    pass
 
-st.markdown("""
-<style>
 
-/* EN-TÊTE */
-.sa-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 22px;
-    background: linear-gradient(110deg, #071b10, #123b25);
-    border: 1px solid #269653;
-    border-radius: 18px;
-    margin-bottom: 30px;
-    box-shadow: 0 0 22px #25e87922;
-}
+# ============================================================
+# 15. NAVIGATION
+# ============================================================
 
-.sa-logo {
-    color: #63f5a1;
-    font-size: 27px;
-    font-weight: 900;
-    letter-spacing: 1px;
-}
+if st.session_state.page != "Accueil":
 
-.sa-sub {
-    color: #a4cbb2;
-    font-size: 13px;
-}
+    if st.button("← Retour à l'accueil", key="bouton_retour"):
+        st.session_state.page = "Accueil"
+        st.rerun()
 
-.sa-status {
-    color: #62f5a1;
-    border: 1px solid #35c979;
-    border-radius: 30px;
-    padding: 9px 14px;
-    font-size: 12px;
-    font-weight: bold;
-}
 
-/* BANNIÈRE D'ACCUEIL */
-.sa-hero {
-    text-align: center;
-    padding: 42px 15px;
-    margin-bottom: 28px;
-    border-radius: 20px;
-    background:
-        radial-gradient(ellipse at 50% 100%, #176b3b66, transparent 65%),
-        linear-gradient(130deg, #0b2115, #102d1c);
-    border: 1px solid #247a49;
-}
-
-.sa-hero h1 {
-    color: #ffffff;
-    font-size: 38px;
-    font-weight: 900;
-    margin-bottom: 10px;
-}
-
-.sa-hero h1 span {
-    color: #50ed91;
-    text-shadow: 0 0 20px #35e87c88;
-}
-
-.sa-hero p {
-    color: #b6d9c2;
-    font-size: 16px;
-}
-
-.sa-hero-label {
-    color: #65f5a1;
-    font-weight: bold;
-    letter-spacing: 2px;
-    font-size: 12px;
-}
-
-/* CARTES */
-.sa-card {
-    background: linear-gradient(145deg, #143523, #09170f);
-    border: 1px solid #27794a;
-    border-radius: 18px;
-    padding: 20px 10px;
-    text-align: center;
-    min-height: 205px;
-    box-shadow: 0 0 15px #1ce87812;
-}
-
-.sa-card:hover {
-    border-color: #62f5a1;
-    box-shadow: 0 0 22px #35e98455;
-}
-
-.sa-icon {
-    font-size: 42px;
-    margin-bottom: 12px;
-}
-
-.sa-card h3 {
-    color: #edfff3;
-    font-size: 17px;
-    margin: 5px 0;
-}
-
-.sa-card p {
-    color: #a5c9b2;
-    font-size: 12px;
-}
-
-/* BOUTONS DES CARTES */
-.stButton > button {
-    background: linear-gradient(120deg, #126b39, #19a956) !important;
-    color: white !important;
-    border: 1px solid #50ed91 !important;
-    border-radius: 12px !important;
-    font-weight: bold !important;
-    box-shadow: 0 0 12px #2ce77b33;
-}
-
-.stButton > button:hover {
-    background: #45e88b !important;
-    color: #06140b !important;
-    box-shadow: 0 0 22px #45e88b88;
-}
-
-/* BARRE COMPTE */
-.sa-account {
-    background: linear-gradient(100deg, #102c1c, #07170e);
-    border: 1px solid #36b96c;
-    border-radius: 50px;
-    padding: 18px 25px;
-    margin-top: 20px;
-    color: #eafff0;
-    font-size: 17px;
-    font-weight: bold;
-}
-
-.sa-footer {
-    text-align: center;
-    color: #82b997;
-    font-size: 12px;
-    margin-top: 25px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
+# ============================================================
+# 16. ACCUEIL
+# ============================================================
 
 if st.session_state.page == "Accueil":
 
-    # EN-TÊTE
     st.markdown("""
     <div class="sa-header">
         <div>
@@ -892,10 +849,7 @@ if st.session_state.page == "Accueil":
         </div>
         <div class="sa-status">● SYSTÈME EN LIGNE</div>
     </div>
-    """, unsafe_allow_html=True)
 
-    # BIENVENUE
-    st.markdown("""
     <div class="sa-hero">
         <div class="sa-hero-label">BIENVENUE SUR VOTRE ESPACE</div>
         <h1>SAINT-AVERTIN <span>GPT</span></h1>
@@ -904,12 +858,11 @@ if st.session_state.page == "Accueil":
     </div>
     """, unsafe_allow_html=True)
 
-    # QUATRE CARTES
     cartes = [
         ("💬", "Assistant IA", "Discutez et posez vos questions.", "Assistant IA"),
         ("🎨", "Générateur d'images", "Créez des images grâce à l'IA.", "Générateur"),
         ("🧮", "Calculatrice", "Effectuez vos calculs rapidement.", "Calculatrice"),
-        ("🖼️", "Galerie", "Retrouvez toutes vos créations.", "Galerie")
+        ("🖼️", "Galerie", "Retrouvez vos créations.", "Galerie")
     ]
 
     colonnes = st.columns(4, gap="medium")
@@ -928,13 +881,12 @@ if st.session_state.page == "Accueil":
 
             if st.button(
                 "ACCÉDER →",
-                key="nouvelle_carte_" + page,
+                key="carte_" + page,
                 use_container_width=True
             ):
                 st.session_state.page = page
                 st.rerun()
 
-    # BARRE MON COMPTE
     st.markdown("""
     <div class="sa-account">
         👤 &nbsp; MON COMPTE
@@ -948,7 +900,6 @@ if st.session_state.page == "Accueil":
         st.session_state.page = "Compte"
         st.rerun()
 
-    # PIED DE PAGE
     st.markdown("""
     <div class="sa-footer">
         SAINT-AVERTIN GPT · UNE IA AU SERVICE DE NOTRE COMMUNE
@@ -956,16 +907,9 @@ if st.session_state.page == "Accueil":
     """, unsafe_allow_html=True)
 
 
-# ==========================================
-# MEMOIRE DE LA GALERIE D'IMAGES
-# ==========================================
-
-if "galerie_images" not in st.session_state:
-    st.session_state.galerie_images = []
-
-# ==========================================
-# ONGLET 1 : CHATBOT
-# ==========================================
+# ============================================================
+# 17. ASSISTANT IA
+# ============================================================
 
 if st.session_state.page == "Assistant IA":
 
@@ -983,6 +927,9 @@ if st.session_state.page == "Assistant IA":
             message = question.strip()
             message_minuscule = message.lower()
 
+            reponse = None
+
+            # Heure et date
             if "heure" in message_minuscule:
 
                 reponse = (
@@ -997,125 +944,116 @@ if st.session_state.page == "Assistant IA":
                     + datetime.datetime.now().strftime("%d/%m/%Y")
                 )
 
-            else:
-
+            # Recherche dans le cerveau
+            if reponse is None:
                 reponse = chercher_dans_cerveau(message)
-                
+
+            # Recherche d'un mot dans le dictionnaire
+            if reponse is None:
+
+                recherche = re.search(
+                    r"(?:définition\s+de|définis\s+|"
+                    r"que signifie|que veut dire|"
+                    r"signification de|c'est quoi|"
+                    r"c'est quoi le mot)\s+(.+)",
+                    message_minuscule
+                )
+
+                if recherche:
+                    mot = recherche.group(1).strip(" ?!.,;:")
+
+                elif len(message.split()) == 1:
+                    mot = message.strip(" ?!.,;:")
+
+                else:
+                    mot = None
+
+                if mot:
+
+                    definition_locale = chercher_dictionnaire(mot)
+
+                    if definition_locale:
+
+                        reponse = (
+                            f"📖 **{mot.capitalize()}**\n\n"
+                            f"{definition_locale}\n\n"
+                            "📚 Source : dictionnaire de mon IA."
+                        )
+
+                    else:
+
+                        with st.spinner("Je cherche la définition..."):
+                            resultat = rechercher_definition(mot)
+
+                        if resultat:
+
+                            reponse = (
+                                f"📖 **{resultat['mot'].capitalize()}**\n\n"
+                            )
+
+                            if resultat.get("nature"):
+                                reponse += (
+                                    f"*Nature : {resultat['nature']}*\n\n"
+                                )
+
+                            for i, definition in enumerate(
+                                resultat["definitions"], 1
+                            ):
+                                reponse += f"**{i}.** {definition}\n\n"
+
+                            reponse += (
+                                f"📚 Source : {resultat['source']}"
+                            )
+
+                            sauvegarde = apprendre_definition(resultat)
+
+                            if sauvegarde:
+                                reponse += (
+                                    "\n\n💾 Mot enregistré dans mon dictionnaire !"
+                                )
+                            else:
+                                reponse += (
+                                    "\n\n⚠️ Définition trouvée, mais "
+                                    "sauvegarde permanente indisponible."
+                                )
+
+                        else:
+
+                            reponse = (
+                                f"Je n'ai pas trouvé de définition fiable "
+                                f"pour « {mot} »."
+                            )
+
+                else:
+
+                    reponse = (
+                        "Je ne connais pas encore cette réponse. "
+                        "Tu peux me l'apprendre ci-dessous !"
+                    )
+
+            # Enregistrement local, une seule fois
             st.session_state.historique.append({
                 "question": message,
                 "reponse": reponse
             })
 
-            if st.session_state.utilisateur:
+            # Enregistrement Supabase
+            if st.session_state.utilisateur is not None:
+
                 try:
                     enregistrer_conversation(message, reponse)
+
                 except Exception as erreur:
                     st.warning(
                         "Impossible de sauvegarder cette conversation : "
                         + str(erreur)
                     )
 
-
-                if reponse is None:
-
-                    recherche = re.search(
-                        r"(?:définition\s+de|définis\s+|"
-                        r"que signifie|que veut dire|"
-                        r"signification de|c'est quoi|"
-                        r"c'est quoi le mot)\s+(.+)",
-                        message_minuscule
-                    )
-
-                    if recherche:
-                        mot = recherche.group(1).strip(" ?!.,;:")
-                    elif len(message.split()) == 1:
-                        mot = message.strip(" ?!.,;:")
-                    else:
-                        mot = None
-
-                    if mot:
-
-                        definition_locale = chercher_dictionnaire(mot)
-
-                        if definition_locale:
-
-                            reponse = (
-                                f"📖 **{mot.capitalize()}**\n\n"
-                                f"{definition_locale}\n\n"
-                                "📚 Source : dictionnaire de mon IA."
-                            )
-
-                        else:
-
-                            with st.spinner("Je cherche la définition..."):
-
-                                resultat = rechercher_definition(mot)
-
-                            if resultat:
-
-                                reponse = (
-                                    f"📖 **{resultat['mot'].capitalize()}**\n\n"
-                                )
-
-                                if resultat.get("nature"):
-                                    reponse += (
-                                        f"*Nature : {resultat['nature']}*\n\n"
-                                    )
-
-                                for i, definition in enumerate(
-                                    resultat["definitions"], 1
-                                ):
-                                    reponse += f"**{i}.** {definition}\n\n"
-
-                                reponse += f"📚 Source : {resultat['source']}"
-
-                                sauvegarde = apprendre_definition(resultat)
-
-                                if sauvegarde:
-                                    reponse += (
-                                        "\n\n💾 Mot enregistré dans mon dictionnaire !"
-                                    )
-                                else:
-                                    reponse += (
-                                        "\n\n⚠️ Définition trouvée, "
-                                        "mais sauvegarde permanente indisponible."
-                                    )
-
-                            else:
-
-                                reponse = (
-                                    f"Je n'ai pas trouvé de définition fiable "
-                                    f"pour « {mot} »."
-                                )
-
-                    else:
-
-                        reponse = (
-                            "Je ne connais pas encore cette réponse. "
-                            "Tu peux me l'apprendre ci-dessous !"
-                        )
-
-           
-st.session_state.historique.append({
-    "question": message,
-    "reponse": reponse
-})
-
-# Sauvegarde permanente dans Supabase
-if st.session_state.utilisateur:
-
-    try:
-        enregistrer_conversation(message, reponse)
-
-    except Exception as erreur:
-        st.warning(
-            "Impossible de sauvegarder cette conversation : "
-            + str(erreur)
-        )
+        else:
+            st.warning("Écris un message avant d'envoyer.")
 
 
-    # HISTORIQUE
-
+    # Affichage de l'historique
     for discussion in reversed(st.session_state.historique):
 
         with st.chat_message("user"):
@@ -1124,8 +1062,8 @@ if st.session_state.utilisateur:
         with st.chat_message("assistant"):
             st.markdown(discussion["reponse"])
 
-    # APPRENTISSAGE MANUEL
 
+    # Apprentissage manuel
     st.divider()
     st.subheader("🎓 Apprentissage de mon IA")
 
@@ -1149,11 +1087,13 @@ if st.session_state.utilisateur:
             else:
                 st.warning("Remplis les deux champs.")
 
-    # VOIR LE DICTIONNAIRE
 
+    # Voir le dictionnaire
     with st.expander("📚 Voir mon dictionnaire"):
 
-        st.write(f"Nombre de mots enregistrés : {len(dictionnaire)}")
+        st.write(
+            f"Nombre de mots enregistrés : {len(dictionnaire)}"
+        )
 
         recherche_mot = st.text_input("Rechercher un mot")
 
@@ -1163,24 +1103,27 @@ if st.session_state.utilisateur:
 
             if definition:
                 st.write(definition)
+
             else:
                 st.info("Mot absent du dictionnaire.")
 
         if st.button("Afficher les 30 premiers mots"):
+
             for mot in sorted(dictionnaire.keys())[:30]:
                 st.markdown(f"**{mot}** : {dictionnaire[mot]}")
 
 
-
-# ==========================================
-# ONGLET 2 : GENERATEUR D'IMAGES IA
-# ==========================================
+# ============================================================
+# 18. GÉNÉRATEUR D'IMAGES IA
+# ============================================================
 
 if st.session_state.page == "Générateur":
-    
+
     st.header("🎨 Générateur d'images IA")
 
-    st.write("Crée tes propres images grâce à l'intelligence artificielle !")
+    st.write(
+        "Crée tes propres images grâce à l'intelligence artificielle !"
+    )
 
     st.divider()
 
@@ -1288,10 +1231,14 @@ if st.session_state.page == "Générateur":
                             "image": image_bytes,
                             "description": description.strip(),
                             "style": style,
-                            "date": datetime.datetime.now().strftime("%d/%m/%Y à %H:%M")
+                            "date": datetime.datetime.now().strftime(
+                                "%d/%m/%Y à %H:%M"
+                            )
                         })
 
-                        st.success("Ton image est prête et enregistrée dans ta galerie ! 🎉")
+                        st.success(
+                            "Ton image est prête et enregistrée dans ta galerie ! 🎉"
+                        )
 
                         st.image(
                             image_bytes,
@@ -1312,22 +1259,22 @@ if st.session_state.page == "Générateur":
                         st.error("La génération n'a pas abouti.")
                         st.code(str(resultat.get("errors", resultat)))
 
-            except KeyError as e:
+            except KeyError as erreur:
 
-                st.error(f"Secret Cloudflare introuvable : {e}")
+                st.error(f"Secret Cloudflare introuvable : {erreur}")
 
-            except Exception as e:
+            except Exception as erreur:
 
                 st.error("Une erreur est survenue :")
-                st.code(f"{type(e).__name__}: {e}")
+                st.code(f"{type(erreur).__name__}: {erreur}")
 
 
-# ==========================================
-# ONGLET 3 : CALCULATRICE
-# ==========================================
+# ============================================================
+# 19. CALCULATRICE
+# ============================================================
 
 if st.session_state.page == "Calculatrice":
-    
+
     st.header("🧮 Ma calculatrice")
 
     expression = st.text_input(
@@ -1353,9 +1300,9 @@ if st.session_state.page == "Calculatrice":
             st.error("Calcul invalide ou opération non autorisée.")
 
 
-# ==========================================
-# ONGLET 4 : GALERIE PERSONNELLE
-# ==========================================
+# ============================================================
+# 20. GALERIE PERSONNELLE
+# ============================================================
 
 if st.session_state.page == "Galerie":
 
@@ -1366,28 +1313,42 @@ if st.session_state.page == "Galerie":
         "💬 Mes conversations"
     ])
 
-    # ======================================
-    # PARTIE 1 : IMAGES
-    # ======================================
-
+    # Images
     with onglet_images:
 
         st.subheader("🎨 Mes créations IA")
 
         if not st.session_state.galerie_images:
-            st.info("Aucune image pour le moment. Génère ta première image ! 🎨")
+
+            st.info(
+                "Aucune image pour le moment. Génère ta première image ! 🎨"
+            )
 
         else:
-            st.write(f"{len(st.session_state.galerie_images)} image(s)")
+
+            st.write(
+                f"{len(st.session_state.galerie_images)} image(s)"
+            )
 
             for numero, element in enumerate(
                 reversed(st.session_state.galerie_images),
                 start=1
             ):
+
                 with st.container(border=True):
-                    st.image(element["image"], use_container_width=True)
-                    st.write("**Description :**", element["description"])
+
+                    st.image(
+                        element["image"],
+                        use_container_width=True
+                    )
+
+                    st.write(
+                        "**Description :**",
+                        element["description"]
+                    )
+
                     st.write("**Style :**", element["style"])
+
                     st.caption("Créée le " + element["date"])
 
                     st.download_button(
@@ -1398,60 +1359,82 @@ if st.session_state.page == "Galerie":
                         key=f"galerie_download_{numero}"
                     )
 
-    # ======================================
-    # PARTIE 2 : CONVERSATIONS
-    # ======================================
 
+    # Conversations
     with onglet_conversations:
 
         st.subheader("💬 Mon historique avec l'IA")
 
         if st.session_state.utilisateur is None:
 
-            st.info("Connecte-toi à ton compte pour retrouver tes conversations sauvegardées.")
+            st.info(
+                "Connecte-toi à ton compte pour retrouver tes conversations sauvegardées."
+            )
 
             for discussion in reversed(st.session_state.historique):
+
                 with st.container(border=True):
+
                     st.markdown("**🙋 Toi :**")
                     st.write(discussion["question"])
+
                     st.markdown("**🤖 Saint-Avertin GPT :**")
                     st.markdown(discussion["reponse"])
 
         else:
 
             try:
+
                 conversations = charger_conversations()
 
                 if not conversations:
-                    st.info("Tu n'as pas encore de conversations enregistrées.")
+
+                    st.info(
+                        "Tu n'as pas encore de conversations enregistrées."
+                    )
 
                 else:
-                    st.success(f"{len(conversations)} conversation(s) retrouvée(s).")
+
+                    st.success(
+                        f"{len(conversations)} conversation(s) retrouvée(s)."
+                    )
 
                     for discussion in conversations:
+
                         with st.container(border=True):
-                            st.caption("📅 " + str(discussion["created_at"]))
+
+                            st.caption(
+                                "📅 " + str(discussion["created_at"])
+                            )
+
                             st.markdown("**🙋 Toi :**")
                             st.write(discussion["question"])
+
                             st.markdown("**🤖 Saint-Avertin GPT :**")
                             st.markdown(discussion["reponse"])
 
             except Exception as erreur:
+
                 st.error("Impossible de charger ton historique.")
                 st.code(str(erreur))
-                
-# ==========================================
-# ONGLET 5 : MON COMPTE
-# ==========================================
+
+
+# ============================================================
+# 21. MON COMPTE
+# ============================================================
 
 if st.session_state.page == "Compte":
 
     st.header("👤 Mon compte")
 
-    if "utilisateur" not in st.session_state:
-        st.session_state.utilisateur = None
+    if not supabase_disponible:
 
-    if st.session_state.utilisateur:
+        st.error(
+            "Connexion à Supabase impossible. "
+            "Vérifie les secrets SUPABASE_URL et SUPABASE_KEY."
+        )
+
+    elif st.session_state.utilisateur:
 
         st.success(
             f"Connecté avec : {st.session_state.utilisateur.email}"
@@ -1459,7 +1442,12 @@ if st.session_state.page == "Compte":
 
         if st.button("🚪 Se déconnecter"):
 
-            supabase.auth.sign_out()
+            try:
+                supabase.auth.sign_out()
+
+            except Exception:
+                pass
+
             st.session_state.utilisateur = None
             st.rerun()
 
@@ -1470,6 +1458,7 @@ if st.session_state.page == "Compte":
             ["Créer un compte", "Se connecter"]
         )
 
+        # Inscription
         if choix == "Créer un compte":
 
             with st.form("formulaire_inscription"):
@@ -1493,36 +1482,49 @@ if st.session_state.page == "Compte":
             if inscription:
 
                 if not email.strip() or not mot_de_passe:
+
                     st.warning("Remplis tous les champs.")
 
                 elif len(mot_de_passe) < 8:
-                    st.warning("Le mot de passe doit contenir au moins 8 caractères.")
+
+                    st.warning(
+                        "Le mot de passe doit contenir au moins 8 caractères."
+                    )
 
                 elif mot_de_passe != confirmation:
+
                     st.error("Les deux mots de passe sont différents.")
 
                 else:
+
                     try:
+
                         reponse = supabase.auth.sign_up({
                             "email": email.strip(),
                             "password": mot_de_passe
                         })
 
                         if reponse.session:
+
                             st.session_state.utilisateur = reponse.user
+
                             st.success("Compte créé avec succès ! 🎉")
                             st.rerun()
 
                         else:
+
                             st.success(
                                 "Compte créé ! Vérifie tes e-mails "
                                 "pour confirmer ton inscription."
                             )
 
-                    except Exception as e:
-                        st.error("Impossible de créer le compte.")
-                        st.code(str(e))
+                    except Exception as erreur:
 
+                        st.error("Impossible de créer le compte.")
+                        st.code(str(erreur))
+
+
+        # Connexion
         else:
 
             with st.form("formulaire_connexion"):
@@ -1541,6 +1543,7 @@ if st.session_state.page == "Compte":
             if connexion:
 
                 try:
+
                     reponse = supabase.auth.sign_in_with_password({
                         "email": email.strip(),
                         "password": mot_de_passe
@@ -1552,6 +1555,7 @@ if st.session_state.page == "Compte":
                     st.rerun()
 
                 except Exception:
+
                     st.error(
                         "Adresse e-mail ou mot de passe incorrect."
                     )
